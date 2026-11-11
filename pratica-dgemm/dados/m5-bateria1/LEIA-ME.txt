@@ -1,0 +1,4 @@
+Primeira bateria do M5 (05/11/2026, tarde), feita em sequência contínua de carga.
+Substituída pela bateria em dados/m5/ (duas passadas em ordem inversa, pausas de 30 s),
+porque uma remedição mostrou valores até 2 vezes maiores, provavelmente por temperatura.
+Mantida para registro; o relatório usa dados/m5/.

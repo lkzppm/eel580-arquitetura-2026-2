@@ -1,0 +1,13 @@
+isa,medida,threads,valor
+avx2,freq_ghz,1,3.740
+avx2,freq_ghz,1,3.769
+avx2,freq_ghz,1,3.467
+avx2,peak_fma,1,58.748
+avx2,peak_fma,1,59.146
+avx2,peak_fma,1,59.304
+avx2,peak_muladd,1,31.978
+avx2,peak_muladd,1,27.738
+avx2,peak_muladd,1,32.106
+avx2,peak_fma,8,219.654
+avx2,peak_fma,8,227.077
+avx2,peak_fma,8,222.804

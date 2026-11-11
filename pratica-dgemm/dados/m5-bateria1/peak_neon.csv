@@ -1,0 +1,13 @@
+isa,medida,threads,valor
+neon,freq_ghz,1,4.076
+neon,freq_ghz,1,4.179
+neon,freq_ghz,1,4.000
+neon,peak_fma,1,33.391
+neon,peak_fma,1,33.595
+neon,peak_fma,1,33.254
+neon,peak_muladd,1,33.737
+neon,peak_muladd,1,33.222
+neon,peak_muladd,1,32.683
+neon,peak_fma,4,105.989
+neon,peak_fma,4,109.770
+neon,peak_fma,4,120.225

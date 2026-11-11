@@ -1,0 +1,1058 @@
+<script type="application/json" id="config">
+{
+  "universidade": "Universidade Federal do Rio de Janeiro",
+  "unidade": "Escola Politécnica",
+  "curso": "Engenharia de Computação e Informação",
+  "aluno": "Lucas Pereira Pacheco de Medeiros",
+  "dre": "126436084",
+  "arquivoAutor": "Lucas-Pacheco",
+  "autores": [
+    {"nome": "Ezequiel de Jesus Santos", "dre": "121056350"},
+    {"nome": "Kelly Pinheiro Soares", "dre": "125170716"},
+    {"nome": "Lucas Pereira Pacheco de Medeiros", "dre": "126436084"},
+    {"nome": "Luiza Teixeira Barcellos Rosauro de Almeida", "dre": "126423803"}
+  ],
+
+  "codigo": "EEL580",
+  "disciplina": "Arquitetura de Computadores",
+  "turma": "9679",
+  "periodo": "2026/2",
+  "professor": "Diego Leonel Cadette Dutra",
+
+  "titulo": "Desempenho do DGEMM: das seções Going Faster ao hardware real",
+  "subtitulo": "Atividade Prática DGEMM (A1)",
+  "tituloCurto": "Prática DGEMM",
+  "arquivoTitulo": "Pratica-DGEMM",
+  "tipoTrabalho": "Relatório",
+
+  "local": "Rio de Janeiro",
+  "ano": "2026",
+
+  "imagens": {
+    "IMG_D1": "figuras/d1-column-major.svg",
+    "IMG_D3": "figuras/d3-broadcast.svg",
+    "IMG_D4": "figuras/d4-ilp.svg",
+    "IMG_D5": "figuras/d5-blocos.svg",
+    "IMG_D6": "figuras/d6-omp.svg",
+    "IMG_D7": "figuras/d7-conflito.svg",
+    "IMG_G1": "figuras/g1-progressao.svg",
+    "IMG_G2": "figuras/g2-dimensao.svg",
+    "IMG_G3": "figuras/g3-largura.svg",
+    "IMG_G4": "figuras/g4-unroll.svg",
+    "IMG_G5": "figuras/g5-padding.svg",
+    "IMG_G6": "figuras/g6-bloco.svg",
+    "IMG_G7": "figuras/g7-threads.svg",
+    "IMG_G8": "figuras/g8-fma.svg",
+    "IMG_G9": "figuras/g9-i5-original.svg",
+    "IMG_G10": "figuras/g10-i5-m5.svg"
+  }
+}
+</script>
+
+<nav class="sumario">
+  <h1 class="sem-numero">Sumário</h1>
+  <ul>
+    <li><a href="#s1"><span>1. INTRODUÇÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#s2"><span>2. O PROBLEMA DGEMM</span><span class="pontos"></span></a></li>
+    <li><a href="#s3"><span>3. MÉTODO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-1"><span>3.1 Plataformas</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-2"><span>3.2 Código e compilação</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-3"><span>3.3 Protocolo de medição e validação</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-4"><span>3.4 Pico de desempenho e frequência</span><span class="pontos"></span></a></li>
+    <li><a href="#s4"><span>4. PONTO DE PARTIDA: PYTHON E C</span><span class="pontos"></span></a></li>
+    <li><a href="#s5"><span>5. PARALELISMO DE SUBPALAVRA</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-2"><span>5.1 O núcleo SIMD do livro</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-3"><span>5.2 Ganho contra a largura do vetor</span><span class="pontos"></span></a></li>
+    <li><a href="#s6"><span>6. PARALELISMO EM NÍVEL DE INSTRUÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-1"><span>6.1 Por que desenrolar o laço</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-2"><span>6.2 Varredura de UNROLL</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-3"><span>6.3 FMA contra multiplicação e soma</span><span class="pontos"></span></a></li>
+    <li><a href="#s7"><span>7. HIERARQUIA DE MEMÓRIA</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s7-1"><span>7.1 Cache blocking</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s7-2"><span>7.2 O efeito das potências de 2</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s7-3"><span>7.3 Padding da dimensão principal</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s7-4"><span>7.4 Varredura de BLOCKSIZE</span><span class="pontos"></span></a></li>
+    <li><a href="#s8"><span>8. MÚLTIPLOS PROCESSADORES</span><span class="pontos"></span></a></li>
+    <li><a href="#s9"><span>9. VISÃO DE CONJUNTO</span><span class="pontos"></span></a></li>
+    <li><a href="#s10"><span>10. A PLATAFORMA DO GRUPO: I5-10210U</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s10-1"><span>10.1 Resultados originais, revistos</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s10-2"><span>10.2 Comparação i5-10210U e Apple M5</span><span class="pontos"></span></a></li>
+    <li><a href="#s11"><span>11. CONCLUSÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#referencias"><span>REFERÊNCIAS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoA"><span>ANEXO A. CORREÇÕES EM RELAÇÃO À VERSÃO ANTERIOR</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoB"><span>ANEXO B. NÚCLEOS EM C</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoC"><span>ANEXO C. COMO REPRODUZIR</span><span class="pontos"></span></a></li>
+  </ul>
+</nav>
+
+<h1 id="s1" class="sem-quebra">Introdução</h1>
+
+<p>Multiplicar matrizes é a operação central de boa parte da computação científica e do
+aprendizado de máquina, e a forma como ela é escrita decide se o processador trabalha perto
+do seu limite ou a uma fração dele. O livro-texto (PATTERSON; HENNESSY, 2021) acompanha essa operação, o DGEMM, em uma
+seção "Going Faster" por capítulo: parte de três laços em Python, traduz para C e aplica,
+uma de cada vez, uma técnica de cada capítulo (Tabela 1). O enunciado pede que o grupo
+refaça esse percurso nas próprias plataformas (UNIVERSIDADE FEDERAL DO RIO DE JANEIRO,
+2026), com uma seção por otimização, e avalia
+sobretudo o quanto a investigação vai além do que o livro mostra.</p>
+
+<table>
+  <caption>As seções "Going Faster" da 2ª edição RISC-V do livro, a técnica de cada uma e onde
+  ela é tratada aqui. A numeração é a da edição citada na disciplina.</caption>
+  <thead>
+    <tr><th style="width:12%">Seção</th><th style="width:30%">Técnica</th><th>Ideia</th><th class="c" style="width:13%">Aqui</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1.10</td><td>Python</td><td>três laços, a referência de partida</td><td class="c">seção 4</td></tr>
+    <tr><td>2.21</td><td>tradução para C</td><td>a mesma lógica, compilada</td><td class="c">seção 4</td></tr>
+    <tr><td>3.8</td><td>paralelismo de subpalavra</td><td>um registrador vetorial calcula vários elementos de C</td><td class="c">seção 5</td></tr>
+    <tr><td>4.13</td><td>desenrolamento de laço</td><td>acumuladores independentes alimentam o pipeline</td><td class="c">seção 6</td></tr>
+    <tr><td>5.15</td><td>cache blocking</td><td>submatrizes que cabem na cache são reaproveitadas</td><td class="c">seção 7</td></tr>
+    <tr><td>6.13</td><td>múltiplos processadores</td><td>uma diretiva OpenMP divide o trabalho entre núcleos</td><td class="c">seção 8</td></tr>
+  </tbody>
+</table>
+
+<p>Esta versão do relatório reproduz as seis etapas e acrescenta experimentos que o livro
+não faz. Entre eles: a largura do vetor (AVX2, AVX-512 e NEON), o número de acumuladores, o
+tamanho do bloco, a troca de multiplicação e soma por FMA, a escalabilidade com o número de
+threads e o pico de ponto flutuante medido de cada máquina. O resultado mais importante
+saiu de uma anomalia: as versões perdem até dois terços do desempenho quando
+<span class="mono">n</span> é potência de 2. A seção 7.2 explica a causa pelo mapeamento de
+endereços nas caches L1 e L2, e a seção 7.3 a confirma de duas formas: com uma técnica que as bibliotecas BLAS usam e o
+livro não discute, o <em>padding</em> da dimensão principal, e com simulação da cache. As correções em relação à
+primeira versão do relatório estão listadas no Anexo A.</p>
+
+<div class="destaque">
+  <div class="rotulo-bloco">Plataformas e limitações declaradas</div>
+  <p><strong>Três máquinas.</strong> Os experimentos novos foram feitos em um Intel Xeon
+  Cascade Lake com AVX-512 (máquina virtual em nuvem, 2 vCPUs), da mesma família Skylake usada
+  no livro, e em um Apple MacBook Air M5, medido dentro da máquina virtual Linux do
+  aplicativo Claude com 4 vCPUs. No i5-10210U há duas medições: a original
+  do grupo (03/10/2026), com o código antigo, reanalisada sem alteração na seção 10.1, e uma
+  rodada nova (10/11/2026) com o mesmo código e o mesmo script das outras máquinas, feita no
+  WSL 2 do notebook do Ezequiel e usada nas seções 3, 5, 6, 7 e 10.</p>
+  <p><strong>Limitações.</strong> As duas máquinas virtuais compartilham o hardware
+  hospedeiro, o que acrescenta ruído; o M5, sem ventoinha, pode reduzir a frequência sob carga
+  contínua, e por isso suas faixas de variação são mais largas. A primeira bateria do M5, feita em carga contínua, deu
+  valores menores que uma remedição com pausas: 1,3 vez na mediana das comparações, e até 3,5
+  vezes. Por isso toda a bateria do M5
+  foi refeita em duas passadas de ordem inversa, com 30 s de pausa entre blocos de cerca de um
+  minuto, e o relatório usa só a bateria nova (a antiga fica em
+  <span class="mono">dados/m5-bateria1/</span>). Os resultados com quatro threads continuam os
+  mais sensíveis à temperatura. No i5, o OpenMP variou até 6 vezes entre repetições, provavelmente
+  por outros processos do Windows disputando os núcleos; as medianas desses casos devem ser lidas
+  com essa ressalva. As
+  máquinas virtuais não expõem contadores de hardware, então as faltas de cache da seção 7.3
+  vêm de simulação (Valgrind) com a geometria das caches do Xeon, e não de contagem no
+  hardware.</p>
+</div>
+
+<h1 id="s2">O problema DGEMM</h1>
+
+<p>DGEMM (<em>Double-precision GEneral Matrix Multiply</em>) é a rotina da interface BLAS que
+calcula <span class="mono">C ← αAB + βC</span> em precisão dupla (DONGARRA et al., 1990;
+NETLIB, [2026]). O livro, e este trabalho,
+usam o caso <span class="mono">C ← C + AB</span> (α = β = 1) com matrizes quadradas
+<span class="mono">n × n</span>. Cada elemento de C recebe <span class="mono">n</span>
+multiplicações e <span class="mono">n</span> somas, então o produto completo custa
+<span class="mono">2n³</span> operações de ponto flutuante. Esse é o numerador de todas as
+medidas em GFLOPS deste relatório.</p>
+
+<p>As matrizes ficam em memória por colunas (<em>column-major</em>, a convenção do Fortran
+e da BLAS): o elemento da linha <span class="mono">i</span> e coluna <span class="mono">j</span>
+está na posição <span class="mono">i + j·n</span>. A Figura 1 mostra a consequência: andar ao
+longo de uma coluna percorre endereços contíguos, e andar ao longo de uma linha salta
+<span class="mono">n</span> elementos (8n bytes) a cada passo. A versão direta em C faz
+exatamente esse salto em A no laço mais interno.</p>
+
+<figure>
+  <img src="IMG_D1" style="width:96%">
+  <figcaption>Armazenamento por colunas. O número em cada célula é a posição na memória. O
+  acesso <span class="mono">A[i + k·n]</span> do laço interno salta uma coluna inteira por
+  iteração, enquanto <span class="mono">C[i + j·n]</span> com <span class="mono">i</span>
+  variando é contíguo. Todas as otimizações da seção 5 em diante reorganizam o trabalho para
+  ler colunas inteiras.</figcaption>
+</figure>
+
+<pre>void dgemm (size_t n, double* A, double* B, double* C)
+{
+  for (size_t i = 0; i &lt; n; ++i)
+    for (size_t j = 0; j &lt; n; ++j) {
+      double cij = C[i+j*n];                 /* cij = C[i][j]          */
+      for (size_t k = 0; k &lt; n; k++)
+        cij += A[i+k*n] * B[k+j*n];          /* cij += A[i][k]*B[k][j] */
+      C[i+j*n] = cij;                        /* C[i][j] = cij          */
+    }
+}</pre>
+
+<p>O que torna o problema interessante é a diferença entre computação e dados. São
+<span class="mono">2n³</span> operações sobre apenas <span class="mono">3n²</span> números
+(<span class="mono">24n²</span> bytes): em <span class="mono">n = 1024</span>, cada número
+participa, em média, de cerca de 680 operações. Se cada valor fosse trazido da memória uma vez
+só, o processador nunca esperaria por dados. As técnicas dos capítulos 3 a 6 são maneiras de
+chegar perto desse reaproveitamento ideal com registradores, caches e núcleos.</p>
+
+<h1 id="s3">Método</h1>
+
+<h2 id="s3-1">Plataformas</h2>
+
+<table>
+  <caption>As três plataformas. As características vêm do <span class="mono">lscpu</span> e
+  de <span class="mono">/proc/meminfo</span> de cada máquina (arquivos
+  <span class="mono">sistema.txt</span>, e
+  <span class="mono">lscpu.txt</span> no i5; as 8 vias da L1 do i5 vêm de CPU-Z VALIDATOR,
+  [2026]); o modelo do
+  Mac foi informado pelo dono, porque a máquina virtual não o expõe. Frequências efetivas
+  medidas na seção 3.4.</caption>
+  <thead>
+    <tr><th style="width:19%">Item</th><th>i5-10210U (grupo)</th><th>Xeon (nuvem)</th><th>Apple M5 (Mac)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Arquitetura</td><td>x86-64, Comet Lake</td><td>x86-64, Cascade Lake (família 6, modelo 85, stepping 7)</td><td>ARM64 (AArch64)</td></tr>
+    <tr><td>Vetor de doubles</td><td>AVX2: 4 por registrador, 16 registradores</td><td>AVX-512: 8 por registrador, 32 registradores; também AVX2</td><td>NEON: 2 por registrador, 32 registradores</td></tr>
+    <tr><td>Núcleos visíveis</td><td>4 núcleos, 8 CPUs lógicas (WSL 2)</td><td>2 vCPUs (KVM)</td><td>4 vCPUs (VM Linux)</td></tr>
+    <tr><td>Cache L1 de dados</td><td>32 KiB por núcleo, 8 vias</td><td>32 KiB por núcleo, 8 vias</td><td>não exposta pela VM</td></tr>
+    <tr><td>Memória visível</td><td>3,73 GiB</td><td>7,8 GiB</td><td>3,8 GiB</td></tr>
+    <tr><td>Sistema e compilador</td><td>Ubuntu (WSL 2; 24.04, pelo pacote do GCC), GCC 13.3</td><td>Linux, GCC 13.3</td><td>Ubuntu 22.04, GCC 11.4</td></tr>
+    <tr><td>Biblioteca BLAS</td><td>não medida</td><td>OpenBLAS 0.3.34 (via NumPy)</td><td>OpenBLAS 0.3.29 (via NumPy)</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-2">Código e compilação</h2>
+
+<p>As cinco versões em C estão em um único arquivo, <span class="mono">dgemm.c</span>,
+reescrito a partir das figuras do livro (Anexo B). O conjunto de instruções é escolhido na
+compilação por três macros, que trocam o tipo vetorial e as intrínsecas (INTEL, [2026];
+ARM LIMITED, [2026]); o corpo dos laços é
+o mesmo nas três arquiteturas. Assim, a diferença entre plataformas vem do hardware, e não de
+códigos diferentes. Três parâmetros de compilação controlam os experimentos:
+<span class="mono">UNROLL</span> (acumuladores vetoriais), <span class="mono">BLOCKSIZE</span>
+(lado do bloco) e <span class="mono">PAD</span> (elementos extras por coluna, seção 7.3).</p>
+
+<p>Todas as versões são compiladas com <span class="mono">-O3</span> e com
+<span class="mono">-ffp-contract=off</span>. Sem essa opção, o GCC funde o par
+<span class="mono">add(mul(a, b))</span> do livro numa única instrução FMA sempre que o
+processador a tem (GNU COMPILER COLLECTION, [2026]). Foi o que aconteceu na primeira versão deste trabalho: o código do grupo,
+compilado com <span class="mono">-mavx2 -mfma</span>, gera <span class="mono">vfmadd231pd</span>
+(conferido com <span class="mono">objdump</span>). Aqui, a FMA é uma variante explícita
+(<span class="mono">-DUSE_FMA</span>), comparada com a forma do livro na seção 6.3.</p>
+
+<p>O código de máquina de cada versão foi conferido com <span class="mono">objdump</span>.
+Na versão direta, o laço interno sai escalar (<span class="mono">vmulsd</span>,
+<span class="mono">vaddsd</span>); o relatório de vetorização do GCC
+(<span class="mono">-fopt-info-vec-missed</span>) diz
+<span class="mono">not suitable for strided load</span>, por causa do salto em A da Figura 1.
+A primeira versão do relatório levantava a hipótese de vetorização automática da versão base,
+e ela está descartada. As versões vetoriais usam só instruções da largura pedida
+(<span class="mono">zmm</span>, <span class="mono">ymm</span> ou <span class="mono">v.2d</span>).</p>
+
+<h2 id="s3-3">Protocolo de medição e validação</h2>
+
+<ol>
+  <li><strong>Dados.</strong> A e B recebem valores pseudoaleatórios em [0, 1) com semente
+  fixa; C começa zerada.</li>
+  <li><strong>Validação.</strong> Antes de medir, cada versão calcula C uma vez e o resultado é
+  conferido pelo teste de Freivalds (1977): para um vetor aleatório <span class="mono">x</span>,
+  compara-se <span class="mono">Cx</span> com <span class="mono">A(Bx)</span>, em
+  <span class="mono">O(n²)</span> operações. Uma matriz C errada passa com probabilidade
+  desprezível. A execução é abortada se o erro relativo passar de
+  10<sup>-10</sup>. Para saber se o teste detecta erros de fato, uma opção de
+  autoverificação altera um elemento de C em 10<sup>-3</sup>: o erro relativo sobe para cerca
+  de 10<sup>-6</sup> e a validação falha, como deve. Nas 3 502 medições, o erro relativo ficou entre
+  5 × 10<sup>-16</sup> e 6 × 10<sup>-14</sup>, e o registro de falhas de todas as baterias
+  está vazio.</li>
+  <li><strong>Calibração.</strong> O programa descobre quantas chamadas cabem em pelo menos
+  0,3 s e repete esse lote 5 vezes. Como a operação é <span class="mono">C ← C + AB</span>,
+  chamadas seguidas não precisam zerar C.</li>
+  <li><strong>Estatística.</strong> GFLOPS = <span class="mono">2n³ × chamadas ÷ tempo</span>.
+  As tabelas e gráficos usam a mediana das repetições, e as barras de erro e faixas
+  sombreadas vão do mínimo ao máximo. No Xeon são 5 repetições seguidas. No M5 são 3 em cada
+  uma de duas passadas pela lista inteira de medições, a segunda na ordem inversa da primeira,
+  totalizando 6 (4 nas medições mais lentas).</li>
+</ol>
+
+<p>Os experimentos são seções de um script (<span class="mono">experimentos.sh</span>) que
+grava um CSV por experimento. No Xeon a bateria completa rodou de uma vez. Na máquina virtual
+do Mac, que encerra processos em segundo plano, um executor retoma a lista de onde parou, em
+blocos de cerca de um minuto, cada um precedido de 30 s de pausa para o notebook, sem
+ventoinha, esfriar.</p>
+
+<h2 id="s3-4">Pico de desempenho e frequência</h2>
+
+<p>Para saber o quanto cada versão se aproxima do limite da máquina, um segundo programa
+(<span class="mono">peak.c</span>) mede o pico. Ele executa 12 a 24 acumuladores vetoriais
+independentes, só com FMA ou só com multiplicação seguida de soma, sem acessar a memória.
+A frequência efetiva é estimada por uma cadeia de somas inteiras dependentes, que custam um
+ciclo cada (Tabela 3).</p>
+
+<table>
+  <caption>Pico medido por núcleo (mediana de 3 execuções no Xeon e no i5 e de 6 no M5). A razão entre FMA e mul + add
+  mostra quantas operações cada instrução entrega; no M5, o próprio microbenchmark é suspeito
+  (texto).</caption>
+  <thead>
+    <tr><th style="width:22%">Medida</th><th class="c">Xeon AVX-512</th><th class="c">Xeon AVX2</th><th class="c">i5 AVX2</th><th class="c">M5 NEON</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Frequência (somas inteiras)</td><td class="c">3,23 GHz</td><td class="c">3,24 GHz</td><td class="c">3,74 GHz</td><td class="c">4,30 GHz</td></tr>
+    <tr><td>Pico FMA, 1 núcleo</td><td class="c">83,0 GFLOPS</td><td class="c">51,7 GFLOPS</td><td class="c">59,1 GFLOPS</td><td class="c">34,4 GFLOPS</td></tr>
+    <tr><td>Pico mul + add, 1 núcleo</td><td class="c">41,1 GFLOPS</td><td class="c">28,2 GFLOPS</td><td class="c">32,0 GFLOPS</td><td class="c">34,3 GFLOPS</td></tr>
+    <tr><td>Pico FMA, todos os núcleos</td><td class="c">161,9 (2 threads)</td><td class="c">80,2 (2 threads)</td><td class="c">222,8 (8 threads)</td><td class="c">124,7 (4 threads)</td></tr>
+    <tr><td>OpenBLAS, 1 thread (maior valor)</td><td class="c" colspan="2">58,9 GFLOPS (n = 2048)</td><td class="c">não medido</td><td class="c">57,1 GFLOPS (n = 1024)</td></tr>
+  </tbody>
+</table>
+
+<p>No Xeon e no i5 os números fecham com a microarquitetura. No i5, 59,1 GFLOPS a 3,74 GHz
+dão as mesmas 16 operações por ciclo do Xeon com AVX2 (os dois núcleos derivam do Skylake), e
+com 8 threads o pico chega a 222,8 GFLOPS, 3,8 vezes o de um núcleo: os 4 núcleos escalam, e
+o hyperthreading não acrescenta unidades de ponto flutuante. No Xeon, com AVX2, 51,7 GFLOPS a 3,24 GHz dão
+16 operações por ciclo: duas unidades FMA de 4 doubles. Com AVX-512 o pico é 1,6 vez maior,
+e não o dobro: 83,0 GFLOPS corresponderiam a 32 operações por ciclo a cerca de 2,6 GHz. Isso é
+compatível com a redução de frequência que processadores Intel aplicam sob instruções AVX-512
+pesadas, mas essa frequência não foi medida diretamente; é inferida da conta. O mul + add
+entrega a metade da FMA, como esperado de duas instruções por par de operações.</p>
+
+<p>No M5 o microbenchmark para em cerca de 34 GFLOPS em quase todas as execuções, com 8 a 30
+acumuladores (testado à parte, sem registro nos CSVs), o que equivale a 8 operações por ciclo. Numa série curta com 12
+acumuladores, as três primeiras execuções chegaram a 49 GFLOPS e as seguintes voltaram a 34,
+sinal de que esse limite não é fixo. O OpenBLAS, porém, chega a
+57,1 GFLOPS com uma thread. Logo, esse valor não é o pico do chip, e a causa não foi
+encontrada (o laço gerado tem as 24 instruções <span class="mono">fmla</span> esperadas, todas
+em registradores). Por isso, nas comparações do M5 o teto de referência é o OpenBLAS (OPENBLAS, [2026]).</p>
+
+<h1 id="s4">Ponto de partida: Python e C</h1>
+
+<p>A seção 1.10 do livro começa com três laços em Python. A versão usada aqui é a do livro,
+com <span class="mono">float</span> do Python, que é um double IEEE 754. A primeira versão
+do relatório usava inteiros (<span class="mono">random.randint(-100, 100)</span>), e por isso
+não media o mesmo problema que as versões em C (Anexo A).</p>
+
+<table>
+  <caption>Python puro (mediana, GFLOPS). O desempenho varia pouco com o tamanho (pouco mais
+  que um fator de 2), como se espera quando o custo dominante é o interpretador. Em
+  <span class="mono">n = 960</span>: 0,018 GFLOPS no Xeon (97,9 s) e 0,029 no M5 (60,9 s), uma
+  execução cada. O i5 é a medição original do
+  grupo, ainda com inteiros.</caption>
+  <thead>
+    <tr><th style="width:28%">Plataforma</th><th class="c">n = 64</th><th class="c">n = 128</th><th class="c">n = 256</th><th class="c">n = 512</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Xeon</td><td class="c">0,038</td><td class="c">0,033</td><td class="c">0,024</td><td class="c">0,020</td></tr>
+    <tr><td>Apple M5</td><td class="c">0,033</td><td class="c">0,043</td><td class="c">0,040</td><td class="c">0,038</td></tr>
+    <tr><td>i5-10210U (inteiros)</td><td class="c">-</td><td class="c">0,019</td><td class="c">0,017</td><td class="c">0,015</td></tr>
+  </tbody>
+</table>
+
+<p>A tradução para C (seção 2.21) multiplica o desempenho por 80 no Xeon e por 111 no M5, os dois
+em <span class="mono">n = 960</span>.
+O livro fala em fator 200 no texto da seção 1.10 e mostra 175 na Figura 1.20. No Xeon, a versão direta
+fica entre 1,5 e 3 GFLOPS na maior parte dos tamanhos, mas despenca para 0,58 GFLOPS em
+<span class="mono">n = 512</span> e 0,48 em <span class="mono">n = 1024</span>,
+contra 1,5 e 1,6 nos vizinhos 480 e 544. Essa é a primeira aparição do efeito explicado na seção
+7.2.</p>
+
+<h1 id="s5">Paralelismo de subpalavra</h1>
+
+<p>Paralelismo de subpalavra é tratar um registrador largo como vários números menores,
+operados por uma única instrução. No AVX-512, um registrador <span class="mono">zmm</span> de
+512 bits guarda oito doubles, e uma instrução <span class="mono">vfmadd231pd</span> faz oito
+multiplicações-somas; no AVX2 são quatro, no NEON duas. Em ponto flutuante cada via tem a
+própria unidade de multiplicação e soma, porque expoente e mantissa não se dividem entre vias.
+Por isso a largura do vetor de doubles cresceu devagar, e cada instrução SIMD vale tanto:
+várias operações pelo custo de buscar e decodificar uma.</p>
+
+<h2 id="s5-2">O núcleo SIMD do livro</h2>
+
+<p>A versão da seção 3.8 calcula <span class="mono">VLEN</span> elementos consecutivos de
+uma coluna de C por vez, com <span class="mono">VLEN</span> = 8 no AVX-512 (Figura 2). A
+cada <span class="mono">k</span>, carrega oito elementos de uma coluna de A (contíguos),
+replica o escalar <span class="mono">B[k][j]</span> nas oito vias e acumula. Isso troca o
+salto em A da versão direta por leituras contíguas, e ainda divide por oito o número de
+instruções aritméticas.</p>
+
+<figure>
+  <img src="IMG_D3" style="width:92%">
+  <figcaption>O núcleo SIMD com AVX-512: oito linhas de A multiplicadas pelo mesmo
+  <span class="mono">B[k][j]</span> replicado e somadas ao acumulador. A leitura de A agora é
+  contígua; o salto da Figura 1 passou para B, que é lido uma vez por coluna.</figcaption>
+</figure>
+
+<h2 id="s5-3">Ganho contra a largura do vetor</h2>
+
+<p>Se só a aritmética importasse, o ganho sobre a versão direta seria igual ao número de
+vias. A Figura 3 compara as quatro combinações de máquina e largura, em tamanhos pequenos o
+bastante para que os dados caibam nas caches.</p>
+
+<figure>
+  <img src="IMG_G3" style="width:92%">
+  <figcaption>Ganho da versão SIMD sobre a versão direta, contra o número de vias (traço). As
+  versões de 2 e 4 vias chegam perto do ideal; a de 8 vias fica em 5,8 a 6,1. O i5 usa a
+  rodada nova, com o mesmo código das outras máquinas.</figcaption>
+</figure>
+
+<p>Com 2 e 4 vias o ganho fica entre 76% e 112% do ideal: 1,9 e 1,9 no M5, 3,7 e 4,5 no i5,
+3,6 e 3,1 com AVX2 no Xeon. No i5 em <span class="mono">n = 256</span> o ganho passa do número
+de vias porque a versão direta, além de escalar, sofre com o salto em A, que a versão SIMD
+evita. Com 8 vias, o AVX-512 dá 5,8 e 6,1, cerca de 75% do ideal. A
+comparação direta entre as duas larguras na mesma máquina (Tabela 5) mostra o mesmo de outro
+ângulo: dobrar a largura rende de 1,5 a 2,0 vezes na versão SIMD e só de 1,0 a 1,5 nas
+versões mais otimizadas.</p>
+
+<table>
+  <caption>AVX-512 dividido por AVX2 no Xeon, mesma versão e mesmo tamanho (medianas). O
+  ganho de dobrar a largura encolhe à medida que outras otimizações tiram a aritmética do
+  caminho crítico.</caption>
+  <thead>
+    <tr><th style="width:22%">Versão</th><th class="c">n = 128</th><th class="c">n = 256</th><th class="c">n = 960</th><th class="c">n = 2048</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>SIMD</td><td class="c">1,62</td><td class="c">1,98</td><td class="c">1,49</td><td class="c">1,83</td></tr>
+    <tr><td>Unroll</td><td class="c">1,46</td><td class="c">1,50</td><td class="c">1,28</td><td class="c">1,04</td></tr>
+    <tr><td>Blocking</td><td class="c">1,25</td><td class="c">1,36</td><td class="c">1,23</td><td class="c">1,12</td></tr>
+  </tbody>
+</table>
+
+<p>Dois fatores explicam a distância do ideal. O primeiro é a frequência: o pico com AVX-512
+é só 1,6 vez o pico com AVX2 (seção 3.4). O segundo é a memória: cada instrução vetorial
+precisa de uma carga de A, e quanto mais rápida a aritmética, mais o tempo passa a ser das
+cargas. O livro relata 7,8 vezes com AVX-512; aqui, em <span class="mono">n = 960</span>, a versão
+SIMD faz 6,0 vezes a versão direta.</p>
+
+<h1 id="s6">Paralelismo em nível de instrução</h1>
+
+<h2 id="s6-1">Por que desenrolar o laço</h2>
+
+<p>Na versão SIMD, cada iteração soma no mesmo acumulador, e a soma seguinte precisa do
+resultado da anterior. Com latência de 4 ciclos e duas unidades por ciclo, o processador
+poderia iniciar 8 operações enquanto espera uma. A seção 4.13 resolve isso com
+<span class="mono">UNROLL</span> acumuladores independentes, cada um responsável por um
+trecho diferente da coluna de C. As cadeias de dependência se intercalam e o pipeline fica
+cheio (Figura 4).</p>
+
+<figure>
+  <img src="IMG_D4" style="width:92%">
+  <figcaption>Com um acumulador, cada operação espera a anterior terminar e a unidade fica
+  ociosa 3 de cada 4 ciclos. Com quatro acumuladores independentes, uma operação nova começa
+  a cada ciclo. O mesmo raciocínio dá o número de acumuladores necessários: latência vezes
+  unidades.</figcaption>
+</figure>
+
+<h2 id="s6-2">Varredura de UNROLL</h2>
+
+<p>O livro fixa <span class="mono">UNROLL = 4</span>. A Figura 5 varia de 1 a 16, em
+<span class="mono">n = 1024</span> e com o padding da seção 7.3 para isolar o efeito do
+conflito de cache. Os dois painéis mostram a versão só desenrolada e a versão com blocos.</p>
+
+<figure>
+  <img src="IMG_G4" style="width:98%">
+  <figcaption>Desempenho contra o número de acumuladores, em <span class="mono">n = 1024</span>
+  com <span class="mono">ld = n + 8</span>. Sem blocos, o ganho para em UNROLL = 8. Com blocos,
+  o AVX-512 continua subindo até 16 (32 registradores); o AVX2 tem o máximo em 8 e cai em 16
+  (16 registradores), no Xeon e no i5; o NEON tem o máximo em 8.</figcaption>
+</figure>
+
+<p>Os dados confirmam a conta da seção 6.1. De 1 para 4 acumuladores, a versão com blocos
+ganha 1,7 vez no Xeon com AVX-512 (9,7 para 16,3 GFLOPS) e 2,6 vezes no M5 (9,3 para 23,9). O
+livro relata cerca de 2 vezes. Passar de 4 para 8 ainda rende: chega a 19,8 com AVX-512 e
+17,8 com AVX2. A partir daí, o número de registradores decide. Com AVX-512, UNROLL = 16 ocupa
+16 dos 32 registradores e chega a 21,9 GFLOPS, o melhor valor de uma thread em <span class="mono">n = 1024</span>.
+Com AVX2, os 16 acumuladores já são todos os registradores <span class="mono">ymm</span>, e o
+desempenho cai para 15,7. O i5, também com 16 registradores, repete o padrão: o máximo é em
+UNROLL = 8 (18,5 GFLOPS) e UNROLL = 16 cai para 11,7. Que a queda venha de derramamento de
+registradores para a pilha é a explicação mais provável, mas não foi confirmada no código de
+máquina.</p>
+
+<p>Sem blocos (painel da esquerda), UNROLL = 16 piora em todas as séries. Cada iteração em
+<span class="mono">j</span> percorre uma faixa de 16 × VLEN linhas de A ao longo de
+<span class="mono">n</span> colunas, um volume de dados grande demais para a L1. No i5 essa
+versão não passa de 4,5 GFLOPS em <span class="mono">n = 1024</span>: a faixa ocupa de 128 KiB
+(UNROLL = 4) a 512 KiB (UNROLL = 16), de metade ao dobro da L2 de 256 KiB por núcleo do i5. É o problema que o cache blocking do capítulo
+seguinte resolve.</p>
+
+<h2 id="s6-3">FMA contra multiplicação e soma</h2>
+
+<p>O livro escreve <span class="mono">add(mul(a, b))</span>, duas instruções. Todas as
+plataformas aqui têm FMA, que faz as duas operações em uma instrução; no Xeon, isso dobra o
+pico com AVX-512 (seção 3.4). A Figura 6 compara o ganho no pico com o ganho no DGEMM.</p>
+
+<figure>
+  <img src="IMG_G8" style="width:86%">
+  <figcaption>FMA dividido por mul + add. No pico, sem memória, a FMA rende 2,0 vezes no Xeon
+  com AVX-512 e 1,8 com AVX2. Nas versões Unroll e Blocking em
+  <span class="mono">n = 1024</span>, com uma thread, rende de 0,83 a 1,05: a aritmética não é
+  o gargalo dessas versões, e no M5 a FMA chega a ser mais lenta.</figcaption>
+</figure>
+
+<p>Nas outras combinações do experimento (versão SIMD e OpenMP, outros tamanhos) a razão
+varia de 0,75 a 1,15, sem padrão que se repita entre máquinas e tamanhos. No M5 a FMA é mais
+lenta em vários casos (0,75 na versão SIMD em <span class="mono">n = 256</span>); a causa não foi
+investigada. Para as duas versões
+mais próximas do final do livro, porém, o resultado é claro, e é um diagnóstico. Se dobrar a capacidade aritmética não muda o tempo, o
+tempo está em outro lugar: nas cargas de A e B, nas leituras e escritas dos acumuladores de C
+a cada bloco e nas faltas de cache. A versão com blocos do livro, em <span class="mono">n = 960</span>, usa 24% do pico de um
+núcleo do Xeon (20,2 de 83,0 GFLOPS). O OpenBLAS, que organiza os dados
+em painéis contíguos e usa núcleos de registradores muito maiores (GOTO; VAN DE GEIJN, 2008), chega a 71% (58,9 de 83,0
+GFLOPS).</p>
+
+<h1 id="s7">Hierarquia de memória</h1>
+
+<h2 id="s7-1">Cache blocking</h2>
+
+<p>A seção 5.15 divide as matrizes em blocos de <span class="mono">BLOCKSIZE ×
+BLOCKSIZE</span> e aplica o núcleo desenrolado a cada trio de blocos (Figura 7). Com
+<span class="mono">BLOCKSIZE = 32</span>, os três blocos ocupam 24 KiB e cabem na L1 de 32 KiB
+do Xeon, de modo que cada valor de A e B carregado é reaproveitado 32 vezes antes de sair da
+cache, e não uma vez só, como numa coluna inteira de <span class="mono">n</span> elementos.</p>
+
+<figure>
+  <img src="IMG_D5" style="width:96%">
+  <figcaption>O laço sobre blocos: o bloco de C (azul escuro) acumula produtos de blocos da
+  mesma faixa de linhas de A e da mesma faixa de colunas de B, enquanto
+  <span class="mono">sk</span> avança.</figcaption>
+</figure>
+
+<p>Na progressão do livro em <span class="mono">n = 960</span>, os blocos acrescentam 24% no
+Xeon (16,3 para 20,2 GFLOPS) e 74% no M5 (15,0 para 26,1). O livro relata cerca de 1,5 vez em
+matrizes grandes. Em matrizes pequenas o ganho é menor (6% em <span class="mono">n = 256</span> no Xeon),
+porque tudo já cabe na cache e há pouco a reaproveitar a mais. O que nenhuma dessas medidas explica é a forma da
+Figura 8.</p>
+
+<h2 id="s7-2">O efeito das potências de 2</h2>
+
+<figure>
+  <img src="IMG_G2" style="width:100%">
+  <figcaption>Desempenho das cinco versões contra <span class="mono">n</span>, em escala log.
+  As faixas marcam 512, 1024, 1536 e 2048, os tamanhos em que uma coluna ocupa um
+  múltiplo de 4 KiB. Em vez de uma curva suave, cada versão tem quedas isoladas nessas
+  dimensões, de até dois terços no Xeon (C direto, n = 1024: 0,48 GFLOPS contra 1,47 em
+  992).</figcaption>
+</figure>
+
+<p>Em <span class="mono">n = 512</span> no Xeon, a versão desenrolada faz 6,8 GFLOPS; em 480
+faz 18,9, e em 544 faz 17,4. Em 544 a dimensão é 6% maior (o trabalho, 20% maior), e ainda
+assim roda 2,6 vezes mais rápido. A versão SIMD repete o padrão (3,9 contra 8,7 e 9,3), e o mesmo acontece em 1024 e
+2048. Tamanho, portanto, não explica a queda; o que importa é o valor exato de
+<span class="mono">n</span>.</p>
+
+<p>A explicação está em como cada nível de cache decide onde guardar uma linha. A L1 de dados do Xeon
+tem 32 KiB, 8 vias e linhas de 64 bytes, ou seja, 64 conjuntos. Um endereço vai para o
+conjunto <span class="mono">(endereço ÷ 64) mod 64</span>, e dois endereços separados por
+múltiplo de 4096 bytes caem sempre no mesmo conjunto. A L2 tem 1 MiB, 16 vias e 1024
+conjuntos, com o mesmo efeito para endereços separados por múltiplo de 64 KiB, e só 16 de
+seus conjuntos são usados quando o passo é 4096 bytes. No laço interno, as versões lêem
+<span class="mono">A[i + k·n]</span> para <span class="mono">k</span> = 0, 1, 2, ..., com
+passo de <span class="mono">8n</span> bytes. Em <span class="mono">n = 512</span>, o passo é
+exatamente 4096 bytes (Figura 9).</p>
+
+<figure>
+  <img src="IMG_D7" style="width:98%">
+  <figcaption>Conjunto da L1 ocupado por <span class="mono">A[i + k·n]</span> nas 64
+  primeiras iterações. Com colunas de 3840 ou 4352 bytes, os acessos se espalham por 16
+  conjuntos, e cabem 128 linhas. Com 4096 bytes, todos disputam o mesmo conjunto, que só guarda
+  8 linhas: a cada passo, a linha que vai ser usada de novo na iteração seguinte de
+  <span class="mono">j</span> já foi expulsa.</figcaption>
+</figure>
+
+<p>São <em>faltas por conflito</em>: a cache tem espaço sobrando, mas o padrão de endereços
+concentra todas as linhas em poucos conjuntos. Qual nível sofre depende da versão. Na versão
+com blocos, os blocos de 32 × 32 cabem na L1, e o conflito acontece nela. Na versão
+desenrolada, a faixa de A percorrida a cada coluna de C (64 KiB ou mais em
+<span class="mono">n = 512</span>) já não cabe na L1 de qualquer forma, e o conflito aparece
+na L2, que deveria guardá-la. A seção 7.3 confirma as duas coisas por simulação. O livro trata dessa categoria no capítulo 5, mas a
+progressão do DGEMM usa apenas <span class="mono">n = 960</span>, que não sofre com isso. As
+quedas em 1024, 1536 e 2048 têm a mesma causa (passos de 8, 12 e 16 KiB, também múltiplos de
+4 KiB); em 1536, por exemplo, a versão SIMD faz 3,2 GFLOPS, contra 8,9 em 1088.
+Em 768 (6 KiB por coluna) os acessos alternam entre só dois conjuntos, 16 linhas, e o
+desempenho também cai: a versão desenrolada faz 7,2 GFLOPS, contra 17,9 em 576.</p>
+
+<h2 id="s7-3">Padding da dimensão principal</h2>
+
+<p>Uma explicação por cálculo de endereços é uma hipótese até ser testada. O teste é
+separar o tamanho da matriz do passo entre colunas. Bibliotecas BLAS fazem isso com o
+parâmetro de dimensão principal (DONGARRA et al., 1990) (<em>leading dimension</em>, <span class="mono">ld</span>):
+a matriz continua <span class="mono">n × n</span>, mas cada coluna ocupa
+<span class="mono">ld ≥ n</span> posições. Com <span class="mono">ld = n + 8</span>, o passo
+em <span class="mono">n = 512</span> vira 4160 bytes, os acessos voltam a se espalhar e
+nenhum cálculo muda. Se a hipótese estiver certa, as quedas desaparecem e os outros tamanhos
+ficam iguais. Um segundo teste, independente das medidas de tempo, é contar as faltas de
+cache.</p>
+
+<figure>
+  <img src="IMG_G5" style="width:100%">
+  <figcaption>As versões Unroll e Blocking com <span class="mono">ld = n</span> (como no livro)
+  e <span class="mono">ld = n + 8</span>, uma thread. No Xeon, em 480 e 544 o padding muda pouco;
+  em 512 ele recupera o desempenho dos vizinhos; em 1024 e 2048 a recuperação é quase completa
+  no Blocking e parcial no Unroll. No M5 o ganho nas potências de 2 é maior no Blocking e menor
+  no Unroll, e o padding também altera outros tamanhos.</figcaption>
+</figure>
+
+<p>No Xeon foi o que aconteceu em <span class="mono">n = 512</span> (Figura 10): a versão
+desenrolada passa de 6,8 para 18,8 GFLOPS, o nível de 480 e 544, que mudam pouco (18,4 para
+16,8 e 17,7 para 18,2). A versão SIMD vai de 3,9 para 8,7. Em 1024 e 2048 a recuperação é
+parcial: a versão desenrolada chega a 14,9 e 10,4 GFLOPS, contra cerca de 18 nos tamanhos
+sem conflito. Ou seja, nas matrizes grandes há um segundo limite além do conflito, que não foi
+identificado. A simulação abaixo mostra que não é falta na L1 nem na L2; L3, TLB e banda de
+memória são candidatos, sem medição. No i5, que tem a mesma geometria de L1 do Xeon, a
+versão com blocos repete o resultado em 512 e 1024: vai de 13,5 para 22,1 GFLOPS em 512 (os
+vizinhos 480 e 544 ficam em 20,4 e 20,5) e de 11,4 para 18,1 em 1024; em 2048 o padding não
+ajuda (9,0 para 7,9). Na versão desenrolada do i5, o padding recupera 512 (8,8 para 15,1), mas
+não 1024 (4,6 para 3,8), onde o limite é a capacidade da L2 (seção 6.2). No M5, cuja geometria de cache não
+é exposta pela máquina virtual, o padding tem o maior efeito nas potências de 2: a versão com
+blocos em <span class="mono">n = 2048</span> vai de 10,0 para 24,3 GFLOPS (2,4 vezes) e em
+1024 de 11,5 para 19,6. Mas ele também muda tamanhos que não são potência de 2, para cima
+(Unroll em 576, de 14,5 para 20,1) e para baixo (Blocking em 480 e 544, de 26,1 para 21,9 e
+22,3). Sem
+conhecer a cache do M5, a explicação por conflito de conjunto fica confirmada nas duas máquinas
+x86: pelo padding no Xeon e no i5, e pela simulação no Xeon. No M5, em <span class="mono">n = 2048</span>, essa alteração de oito números por
+coluna rende mais que o próprio cache blocking (1,7 vez sobre a versão desenrolada).</p>
+
+<p>As máquinas virtuais usadas não expõem contadores de hardware, então as faltas foram
+contadas por simulação, com o callgrind do Valgrind 3.22 (VALGRIND DEVELOPERS, [2026])
+configurado com a geometria do Xeon (L1 de 32 KiB e 8 vias, L2 de 1 MiB e 16 vias, linhas de
+64 B). Só o núcleo é contado, numa chamada. O Valgrind não executa AVX-512, então a simulação
+usa a versão AVX2; os endereços acessados, que são o que decide o conflito, são os mesmos
+(Tabela 6).</p>
+
+<table>
+  <caption>Faltas de cache simuladas em uma chamada do núcleo, em milhões, com a geometria
+  do Xeon. A coluna que muda com o padding é a que mostra o nível do conflito: L1 na versão com
+  blocos, L2 na versão desenrolada. Arquivo <span class="mono">dados/xeon/cachesim.csv</span>.</caption>
+  <thead>
+    <tr><th style="width:16%">Versão</th><th class="c" style="width:9%">n</th><th class="c">L1, ld = n</th><th class="c">L1, ld = n + 8</th><th class="c">L2, ld = n</th><th class="c">L2, ld = n + 8</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Blocking</td><td class="c">480</td><td class="c">0,90</td><td class="c">1,07</td><td class="c">0,49</td><td class="c">0,49</td></tr>
+    <tr><td>Blocking</td><td class="c"><strong>512</strong></td><td class="c"><strong>18,35</strong></td><td class="c">1,45</td><td class="c">0,63</td><td class="c">0,59</td></tr>
+    <tr><td>Blocking</td><td class="c">544</td><td class="c">1,30</td><td class="c">1,54</td><td class="c">0,70</td><td class="c">0,70</td></tr>
+    <tr><td>Blocking</td><td class="c"><strong>1024</strong></td><td class="c"><strong>146,81</strong></td><td class="c">11,52</td><td class="c">4,69</td><td class="c">4,46</td></tr>
+    <tr><td>Blocking</td><td class="c">1056</td><td class="c">12,51</td><td class="c">11,25</td><td class="c">4,88</td><td class="c">4,88</td></tr>
+    <tr><td>Unroll</td><td class="c">480</td><td class="c">14,72</td><td class="c">14,72</td><td class="c">0,92</td><td class="c">0,92</td></tr>
+    <tr><td>Unroll</td><td class="c"><strong>512</strong></td><td class="c">17,86</td><td class="c">17,86</td><td class="c"><strong>17,86</strong></td><td class="c">1,11</td></tr>
+    <tr><td>Unroll</td><td class="c">544</td><td class="c">21,42</td><td class="c">21,42</td><td class="c">1,33</td><td class="c">1,33</td></tr>
+    <tr><td>Unroll</td><td class="c"><strong>1024</strong></td><td class="c">142,74</td><td class="c">142,74</td><td class="c"><strong>142,74</strong></td><td class="c">8,65</td></tr>
+    <tr><td>Unroll</td><td class="c">1056</td><td class="c">156,54</td><td class="c">156,54</td><td class="c">9,48</td><td class="c">9,48</td></tr>
+  </tbody>
+</table>
+
+<p>A simulação confirma a hipótese e a refina. Na versão com blocos em
+<span class="mono">n = 512</span>, 43% das leituras faltam na L1 (18,35 milhões); com
+padding, 3,4% (1,45 milhão), a mesma ordem de 480 e 544. Na versão desenrolada, as faltas na
+L1 são idênticas com e sem padding, porque a faixa de A não cabe nela; o que muda é a L2: em
+<span class="mono">n = 512</span> e 1024, toda falta na L1 vira falta na L2, e com padding a
+L2 volta a atender quase todas, como em 480, 544 e 1056. Nos tamanhos sem conflito, o padding
+não muda nada na L2.</p>
+
+<div class="destaque">
+  <div class="rotulo-bloco">Resultado da seção</div>
+  <p>As quedas nas potências de 2 vêm de faltas por conflito de conjunto, e não da
+  capacidade da cache: na L1 na versão com blocos, na L2 na versão desenrolada. No Xeon, o
+  padding da dimensão principal elimina essas faltas, como mostra a simulação, e recupera o
+  desempenho em 512; nas matrizes maiores, quase todo no Blocking e parte no Unroll, sem mudar
+  nenhuma operação. Toda medição
+  de DGEMM com <span class="mono">n</span> potência de 2 e <span class="mono">ld = n</span>
+  (como as do grupo no i5 em <span class="mono">n = 512</span>) mede esse efeito junto com a
+  técnica que pretende avaliar.</p>
+</div>
+
+<h2 id="s7-4">Varredura de BLOCKSIZE</h2>
+
+<p>Com o conflito removido, a Figura 11 varia o lado do bloco de 32 a 256. A expectativa do
+capítulo 5 é que exista um tamanho ótimo: blocos pequenos cabem na L1, blocos grandes
+amortizam melhor a leitura e escrita dos acumuladores de C a cada bloco.</p>
+
+<figure>
+  <img src="IMG_G6" style="width:78%">
+  <figcaption>Desempenho da versão com blocos contra <span class="mono">BLOCKSIZE</span>, com
+  <span class="mono">ld = n + 8</span>. No M5, o bloco de 32 do livro é o melhor
+  nas duas dimensões; no Xeon, é o melhor em 1024 e o pior em 2048. M5 com 10 repetições, em
+  duas passadas de ordem inversa.</figcaption>
+</figure>
+
+<p>No M5 o resultado é o que o capítulo 5 prevê: o bloco de 32 é o melhor e o desempenho cai
+à medida que o bloco cresce, de 27,4 para 21,8 GFLOPS em <span class="mono">n = 1024</span> e
+de 25,1 para 21,5 em 2048, com faixas estreitas (de 25,3 a 27,8 no bloco de 32 em 1024). Foi esta
+medição, com a máquina ociosa e duas passadas em ordens opostas, que levou a refazer a bateria
+inteira do M5: a primeira, feita depois de vários minutos de carga contínua, tinha dado entre
+46% e 73% desses valores em 1024 (12,5 a 15,9 GFLOPS), com faixas largas e sem padrão
+(<span class="mono">dados/m5-bateria1/bloco_pad.csv</span>). A diferença indica que as
+condições da máquina, provavelmente a temperatura de um notebook sem ventoinha, afetaram a
+primeira bateria. No Xeon, em <span class="mono">n = 2048</span>,
+o bloco de 32 é o pior (14,4 GFLOPS) e o de 256 (1,5 MiB por trio, muito além da L1 e acima
+da L2) é o melhor (17,0); em 1024 acontece o contrário, e o de 32 é o melhor (18,2). Sem o padding
+(dados da seção <span class="mono">bloco</span>), a varredura do Xeon oscila de forma irregular,
+porque cada tamanho de bloco interage de um jeito com o conflito; a do M5 fica quase plana, em
+torno de 11 GFLOPS em 1024, porque o conflito pesa mais que qualquer escolha de bloco. A conclusão depende da máquina. No M5, o bloco do livro, que cabe na L1, é o mais rápido, e
+blocos maiores perdem até 20%. No Xeon, com o conflito removido, não há um ótimo único: a
+variação entre blocos é de até 18% e muda de sentido entre 1024 e 2048.</p>
+
+<h1 id="s8">Múltiplos processadores</h1>
+
+<p>A seção 6.13 acrescenta uma linha ao código com blocos:
+<span class="mono">#pragma omp parallel for</span> no laço externo, sobre
+<span class="mono">sj</span> (OPENMP ARCHITECTURE REVIEW BOARD, 2021). Cada thread recebe um conjunto de colunas de blocos de C e
+nenhuma escreve onde outra escreve, então não há condição de corrida nem sincronização além
+da barreira no fim do laço (Figura 12).</p>
+
+<figure>
+  <img src="IMG_D6" style="width:80%">
+  <figcaption>Divisão do trabalho com 4 threads e escalonamento estático. Cada cor é uma
+  thread, dona de faixas de colunas de C; A e B são só lidas.</figcaption>
+</figure>
+
+<p>O livro mede de 1 a 48 threads em um servidor com dois Xeon Skylake de 24 núcleos (seção
+1.10) e mostra ganho de 17 vezes nas duas maiores matrizes. Aqui há 2 núcleos no Xeon e 4 no M5, e a Figura 13 varia de 1 a 8 threads,
+incluindo mais threads que núcleos.</p>
+
+<figure>
+  <img src="IMG_G7" style="width:100%">
+  <figcaption>Desempenho do OpenMP contra o número de threads, com a faixa entre repetições.
+  Mais threads que núcleos quase não ajudam (no máximo 11%) e às vezes atrapalham muito, como
+  no Xeon com 3 threads em n = 128. No M5, em n = 2048, quatro threads rendem cerca de 2 vezes
+  com e sem padding, mas o padding sobe a curva inteira.</figcaption>
+</figure>
+
+<p>No Xeon, duas threads rendem 2,0 vezes em <span class="mono">n = 128</span> e 2,1 vezes em
+2048 (2,0 com padding, de 14,5 para 28,9 GFLOPS): escalonamento linear, porque cada thread tem um núcleo e os dados de cada uma cabem na
+sua L1 e L2. Com 3 threads em 2 núcleos o desempenho cai à metade em
+<span class="mono">n = 128</span> (de 54,9 para 27,3 GFLOPS), porque uma thread passa a
+dividir o núcleo e as outras esperam por ela na barreira. É o mesmo fenômeno que o livro
+descreve para matrizes de 64 × 64, em que 48 threads ficam mais lentas que uma.</p>
+
+<p>No M5, com 4 núcleos, o ganho fica abaixo do linear. Em <span class="mono">n = 128</span>,
+quatro threads rendem 2,1 vezes (28,2 para 59,8 GFLOPS); em 2048, 2,1 vezes sem padding (10,6
+para 22,4) e 2,0 com padding (24,3 para 49,1). Em <span class="mono">n = 1024</span> com
+padding o ganho é maior, 2,3 vezes (26,9 para 63,1). O padding não muda a escalabilidade, mas
+desloca a curva inteira para cima: em <span class="mono">n = 2048</span>, padding e quatro
+threads somados levam o M5 de 10,6 a 49,1 GFLOPS, um fator de 4,6. Por que o ganho com 4
+threads fica em torno de 2 não foi medido. Duas hipóteses são a disputa pelo caminho até a
+memória e a redução de frequência de um notebook sem ventoinha com todos os núcleos
+ativos.</p>
+
+<h1 id="s9">Visão de conjunto</h1>
+
+<p>A Figura 14 refaz a Figura 1.20 do livro: as seis etapas em
+<span class="mono">n = 960</span>, a dimensão do livro, nas duas máquinas novas, com o
+OpenBLAS como referência.</p>
+
+<figure>
+  <img src="IMG_G1" style="width:100%">
+  <figcaption>As seis etapas do livro em <span class="mono">n = 960</span> em escala log, com a faixa entre repetições. A linha
+  tracejada é o OpenBLAS com todos os núcleos em <span class="mono">n = 1024</span>.</figcaption>
+</figure>
+
+<table>
+  <caption>Ganho de cada etapa sobre a anterior, comparado ao livro (Figura 1.20), em
+  <span class="mono">n = 960</span>. O OpenMP usa
+  2 núcleos no Xeon e 4 no M5, contra 48 no livro.</caption>
+  <thead>
+    <tr><th style="width:30%">Etapa</th><th class="c">Livro</th><th class="c">Xeon</th><th class="c">Apple M5</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Python → C (2.21)</td><td class="c">175</td><td class="c">80</td><td class="c">111</td></tr>
+    <tr><td>+ subpalavra (3.8)</td><td class="c">7,8</td><td class="c">6,0</td><td class="c">2,1</td></tr>
+    <tr><td>+ desenrolamento (4.13)</td><td class="c">1,8</td><td class="c">1,9</td><td class="c">2,2</td></tr>
+    <tr><td>+ blocos (5.15)</td><td class="c">1,5</td><td class="c">1,2</td><td class="c">1,7</td></tr>
+    <tr><td>+ OpenMP (6.13)</td><td class="c">12</td><td class="c">2,0</td><td class="c">2,5</td></tr>
+    <tr class="total"><td>Acumulado sobre Python</td><td class="c">44 226</td><td class="c">2 230</td><td class="c">2 240</td></tr>
+  </tbody>
+</table>
+
+<p>A ordem das etapas e a direção de cada ganho se repetem; as magnitudes não. Três
+diferenças valem nota. A tradução para C rende menos que no livro; a causa (versão do Python, máquina) não foi
+investigada. O SIMD rende 2,1 no M5, praticamente o máximo de 2 vias, e o
+desenrolamento rende 2,2, mais que no livro e no Xeon: com vetores estreitos, o M5 depende mais
+de instruções independentes para ocupar suas unidades de execução. E o OpenMP é limitado pelo
+número de núcleos de cada máquina, não pela técnica: por núcleo, o ganho do Xeon (2,0 com 2) e
+o do M5 (2,5 com 4) superam o do livro (12 com 48).</p>
+
+<p>Em valores absolutos, a melhor versão do livro faz 40,4 GFLOPS no Xeon e 64,9 no M5
+nesta dimensão, contra 96,7 e 146,6 do OpenBLAS em <span class="mono">n = 1024</span>, ou seja,
+42% e 44%. A diferença restante é a que separa o código didático do código de produção:
+reorganizar os dados em painéis contíguos, núcleos de registradores maiores e pré-busca. Com uma
+thread a distância é menor: a versão com blocos do M5 faz 26,1 GFLOPS em
+<span class="mono">n = 960</span>, 46% dos 57,1 do OpenBLAS com uma thread.</p>
+
+<h1 id="s10">A plataforma do grupo: i5-10210U</h1>
+
+<h2 id="s10-1">Resultados originais, revistos</h2>
+
+<p>A primeira versão deste trabalho mediu o código do grupo no i5-10210U em 03/10/2026, nas
+dimensões 128, 256 e 512, com 5 repetições de 3 s cada e OpenMP com 4 threads. Os valores
+abaixo foram recalculados do arquivo <span class="mono">benchmark_resultados_final.csv</span>
+do repositório do grupo (SANTOS, 2026)
+e conferem com as tabelas daquela versão. O que muda é a interpretação, à luz das seções
+anteriores.</p>
+
+<table>
+  <caption>Medição original do grupo no i5-10210U, em GFLOPS (mediana e faixa entre mínimo e
+  máximo das 5 repetições). O código vetorial foi compilado com FMA e o Python usava inteiros
+  (seções 3.2 e 4).</caption>
+  <thead>
+    <tr><th style="width:20%">Versão</th><th class="c">n = 128</th><th class="c">n = 256</th><th class="c">n = 512</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Python</td><td class="c">0,019 (0,018 a 0,020)</td><td class="c">0,017 (0,016 a 0,018)</td><td class="c">0,015 (0,015 a 0,015)</td></tr>
+    <tr><td>C direto</td><td class="c">2,04 (1,96 a 2,07)</td><td class="c">1,16 (1,09 a 1,23)</td><td class="c">0,96 (0,71 a 0,99)</td></tr>
+    <tr><td>SIMD (AVX2)</td><td class="c">7,42 (7,28 a 7,82)</td><td class="c">4,05 (3,85 a 4,57)</td><td class="c">3,72 (3,65 a 3,80)</td></tr>
+    <tr><td>Unroll</td><td class="c">18,23 (17,79 a 19,66)</td><td class="c">10,70 (9,97 a 11,35)</td><td class="c">7,66 (7,49 a 7,86)</td></tr>
+    <tr><td>Blocking</td><td class="c">22,53 (21,32 a 22,91)</td><td class="c">15,73 (15,27 a 17,35)</td><td class="c">11,81 (11,33 a 12,76)</td></tr>
+    <tr><td>OpenMP (4 threads)</td><td class="c">50,10 (38,18 a 54,21)</td><td class="c">30,97 (29,14 a 31,52)</td><td class="c">25,41 (22,27 a 25,85)</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="IMG_G9" style="width:94%">
+  <figcaption>Os mesmos dados da Tabela 8 em escala log, refeitos com legendas em português e
+  faixas de variação. A ordem das versões é a mesma do Xeon e do M5.</figcaption>
+</figure>
+
+<p>Três leituras mudam. Primeiro, a ressalva de que a versão base poderia ter sido vetorizada
+automaticamente não se sustenta: o código gerado é escalar (seção 3.2), então o ganho de 3,5 a
+3,9 vezes do SIMD é real e fica perto das 4 vias do AVX2, como na Figura 3. Segundo, a queda de
+desempenho de 256 para 512, que a primeira versão deixava sem explicação, tem em parte a causa
+da seção 7.2. O i5 tem L1 de dados de 32 KB e 8 vias, a mesma geometria do Xeon (CPU-Z
+VALIDATOR, [2026]), e 512 é o tamanho de conflito; na rodada nova, o padding recupera o
+desempenho nesse tamanho (seções 7.3 e 10.2). Terceiro, o OpenMP com 4 threads rende só 2,0 a
+2,2 vezes, embora o i5 tenha 4 núcleos físicos. A rodada nova mostra que o limite não está nas
+unidades de ponto flutuante: o pico de FMA escala 3,8 vezes com todos os núcleos (seção 3.4),
+enquanto o DGEMM escala 1,9 vez com 4 threads em <span class="mono">n = 2048</span> e 2,3 a
+2,4 vezes com 8 threads em 1024 e 2048 (seção 10.2). Memória e frequência sustentada são
+as hipóteses que sobram; nenhuma das duas foi medida.</p>
+
+<h2 id="s10-2">Comparação i5-10210U e Apple M5</h2>
+
+<p>As duas máquinas pessoais do grupo representam apostas opostas. O i5-10210U é um x86 de
+15 W com vetores AVX2 de 4 doubles e 16 registradores. O M5 é um ARM com vetores NEON de 2
+doubles e 32 registradores, e núcleos mais largos. A rodada nova no i5 (10/11/2026) usou o
+mesmo código e o mesmo script das outras máquinas; a Figura 16 e a Tabela 9 comparam as duas.</p>
+
+<figure>
+  <img src="IMG_G10" style="width:100%">
+  <figcaption>À esquerda, as cinco versões em C em <span class="mono">n = 960</span>, com a
+  faixa entre repetições (OpenMP com 8 threads no i5 e 4 no M5). A vantagem do M5 é grande na
+  versão direta e some à medida que as otimizações se somam. À direita, o padding no i5, versão com
+  blocos: a queda de 512 e 1024 desaparece, como no Xeon.</figcaption>
+</figure>
+
+<table>
+  <caption>i5-10210U e Apple M5 lado a lado (medianas). Os fatores de cada etapa são sobre a
+  etapa anterior, em <span class="mono">n = 960</span>; as demais linhas indicam o
+  experimento.</caption>
+  <thead>
+    <tr><th style="width:46%">Medida</th><th class="c">i5-10210U</th><th class="c">Apple M5</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Vetor de doubles e registradores</td><td class="c">4 (AVX2), 16</td><td class="c">2 (NEON), 32</td></tr>
+    <tr><td>Pico de FMA medido, 1 núcleo (GFLOPS)</td><td class="c">59,1</td><td class="c">34,4 (OpenBLAS: 57,1)</td></tr>
+    <tr><td>C direto, n = 960 (GFLOPS)</td><td class="c">0,99</td><td class="c">3,22</td></tr>
+    <tr><td>+ SIMD</td><td class="c">4,1</td><td class="c">2,1</td></tr>
+    <tr><td>+ desenrolamento</td><td class="c">2,1</td><td class="c">2,2</td></tr>
+    <tr><td>+ blocos</td><td class="c">2,3</td><td class="c">1,7</td></tr>
+    <tr><td>+ OpenMP</td><td class="c">3,3 (8 threads)</td><td class="c">2,5 (4 threads)</td></tr>
+    <tr><td>OpenMP, n = 960 (GFLOPS)</td><td class="c">64,4</td><td class="c">64,9</td></tr>
+    <tr><td>Melhor UNROLL, Blocking, n = 1024, ld = n + 8</td><td class="c">8 (18,5)</td><td class="c">8 (27,7)</td></tr>
+    <tr><td>Padding, Blocking, n = 512 (GFLOPS)</td><td class="c">13,5 → 22,1</td><td class="c">16,9 → 24,3</td></tr>
+    <tr><td>BLOCKSIZE 256 contra 32, n = 1024, ld = n + 8</td><td class="c">5,5 contra 13,8</td><td class="c">21,8 contra 27,4</td></tr>
+    <tr><td>4 threads sobre 1, n = 2048, ld = n</td><td class="c">1,9 vez</td><td class="c">2,1 vezes</td></tr>
+  </tbody>
+</table>
+
+<p>A comparação confirma a hipótese da seção 9. O i5 tira da subpalavra o dobro do que o M5
+tira (4,1 contra 2,1), porque tem o dobro de vias; o desenrolamento rende o mesmo nas duas
+(2,1 e 2,2). Nos blocos, o i5 ganha mais (2,3 contra 1,7), coerente com uma L2 de só 256 KiB
+por núcleo, que pune quem não reaproveita os dados: no i5, em <span class="mono">n = 1024</span>,
+o bloco de 256 (1,5 MiB por trio) derruba o desempenho para 5,5 GFLOPS, enquanto no M5 a mesma
+escolha custa só 20%. Em <span class="mono">n = 2048</span> a perda no i5 é menor (10,1 contra
+10,9, 8%).</p>
+
+<p>O resultado mais interessante é a aproximação em uma thread. Na versão direta, escalar e com
+acesso em salto, o M5 é 3,2 vezes mais rápido; com SIMD, 1,7; com blocos, 1,3. Ou seja, o
+núcleo largo do M5 se destaca em código que o programador não adaptou; quando o código usa
+vetores, registradores e cache, o i5, com vetores duas vezes mais largos, fecha boa parte da
+diferença. Com OpenMP, as duas empatam em <span class="mono">n = 960</span> (64,4 e 64,9
+GFLOPS, o i5 com 8 threads em 4 núcleos e o M5 com 4), mas esse é um ponto alto do i5: em outros
+tamanhos o M5 fica à frente (77,0 contra 41,9 GFLOPS em 544; 61,2 contra 49,2 em 992), e em
+<span class="mono">n = 1024</span> o i5 faz só 31,3.</p>
+
+<p>Duas ressalvas. Primeiro, o OpenMP no i5 variou muito entre repetições (de 50 a 66 GFLOPS
+em <span class="mono">n = 960</span>), e com 8 threads ele usa o hyperthreading, que no i5 rende
+até 26% sobre 4 threads em <span class="mono">n = 1024</span> e 2048 (20,6 para 25,9 e 16,3 para
+20,6 GFLOPS), mais que no M5, onde 8 threads rendem até 11% sobre 4, e ao contrário do Xeon,
+onde threads além dos núcleos não ajudam. Segundo, no i5 o Python em
+<span class="mono">n = 512</span> deu um valor isolado de 0,0068 GFLOPS, contra 0,018 em 256,
+por isso o i5 não entra na comparação do passo Python para C.</p>
+
+<h1 id="s11">Conclusão</h1>
+
+<p>As seis etapas do livro foram reproduzidas em três máquinas, e a ordem dos ganhos se
+manteve em todas: cada técnica acrescenta desempenho sobre a anterior. Do Python à versão com
+OpenMP, o ganho acumulado em <span class="mono">n = 960</span> foi de 2 230 vezes no Xeon e 2 240
+no M5; as magnitudes de cada etapa dependem da largura do vetor, do número de registradores e
+do número de núcleos de cada máquina, e foram medidas uma a uma. No i5-10210U, medido com o
+mesmo código, as mesmas técnicas reduzem a vantagem do M5, em uma thread e em
+<span class="mono">n = 960</span>, de 3,2 vezes na versão direta para 1,3 vez na versão com
+blocos.</p>
+
+<p>Além do livro, quatro resultados se destacam. A largura do vetor rende menos do que o
+número de vias, e cada vez menos à medida que outras otimizações tiram a aritmética do caminho
+crítico. O número ótimo de acumuladores acompanha o banco de registradores: 16 com os 32
+registradores do AVX-512, 8 com os 16 do AVX2. A FMA dobra o pico com AVX-512 (1,8 vez com AVX2),
+mas quase não muda as versões com desenrolamento e blocos no Xeon, e no M5 chega a deixá-las
+mais lentas, o que mostra que elas são limitadas
+pela memória e não pelas unidades de ponto flutuante. E as quedas nas potências de 2 vêm de faltas por conflito de conjunto, na L1 na versão com
+blocos e na L2 na versão desenrolada, o que a simulação de cache confirmou: no Xeon, o padding
+da dimensão principal elimina essas faltas e recupera o desempenho em 512 e, nas matrizes
+maiores, quase todo no Blocking e parte no Unroll; no M5, em <span class="mono">n = 2048</span>,
+o padding rende mais que o próprio cache blocking.</p>
+
+<p>O caminho seguinte é o que separa estas versões do OpenBLAS, que ainda é 2 a 3 vezes mais
+rápido: reorganizar A e B em painéis contíguos antes do produto, núcleos de registradores
+maiores e, numa máquina que exponha contadores de hardware, a medição direta das faltas que
+aqui foram simuladas e do limite ainda não identificado em 1024 e 2048. </p>
+
+<h1 id="referencias" class="sem-numero centro">Referências</h1>
+<div class="referencias">
+  <p>ARM LIMITED. <strong>Arm Neon Intrinsics Reference</strong>. [S. l.], [2026].
+  Disponível em: https://arm-software.github.io/acle/neon_intrinsics/advsimd.html. Acesso
+  em: 5 nov. 2026.</p>
+  <p>CPU-Z VALIDATOR. <strong>Intel Core i5-10210U</strong>: validação n4xqew. [S. l.],
+  [2026]. Disponível em: https://valid.x86.fr/n4xqew. Acesso em: 5 nov. 2026.</p>
+  <p>DONGARRA, Jack <em>et al.</em> A set of level 3 basic linear algebra subprograms.
+  <strong>ACM Transactions on Mathematical Software</strong>, v. 16, n. 1, p. 1-17, 1990.
+  DOI: 10.1145/77626.79170.</p>
+  <p>FREIVALDS, Rūsiņš. Probabilistic machines can use less running time. <em>In</em>: IFIP
+  CONGRESS 77, 1977, Toronto. <strong>Information processing 77</strong>: proceedings.
+  Amsterdam: North-Holland, 1977. p. 839-842.</p>
+  <p>GNU COMPILER COLLECTION. Options that control optimization. <em>In</em>:
+  <strong>Using the GNU Compiler Collection (GCC)</strong>. [S. l.]: Free Software
+  Foundation, [2026]. Disponível em: https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html.
+  Acesso em: 5 nov. 2026.</p>
+  <p>GOTO, Kazushige; VAN DE GEIJN, Robert A. Anatomy of high-performance matrix
+  multiplication. <strong>ACM Transactions on Mathematical Software</strong>, v. 34, n. 3,
+  p. 1-25, 2008. DOI: 10.1145/1356052.1356053.</p>
+  <p>INTEL. <strong>Intel Intrinsics Guide</strong>. [S. l.], [2026]. Disponível em:
+  https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html. Acesso em:
+  5 nov. 2026.</p>
+  <p>NETLIB. <strong>dgemm.f</strong>: reference BLAS level 3 routine. [S. l.], [2026].
+  Disponível em: https://www.netlib.org/blas/dgemm.f. Acesso em: 5 nov. 2026.</p>
+  <p>OPENBLAS. <strong>OpenBLAS</strong>: an optimized BLAS library based on GotoBLAS2
+  1.13 BSD version. [S. l.]: GitHub, [2026]. Disponível em:
+  https://github.com/OpenMathLib/OpenBLAS. Acesso em: 5 nov. 2026.</p>
+  <p>OPENMP ARCHITECTURE REVIEW BOARD. <strong>OpenMP application programming
+  interface</strong>: version 5.2. [S. l.], 2021. Disponível em:
+  https://www.openmp.org/specifications/. Acesso em: 5 nov. 2026.</p>
+  <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
+  RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
+  Kaufmann, 2021.</p>
+  <p>SANTOS, Ezequiel de Jesus. <strong>DGEMM-AqrquiComp</strong>: benchmark DGEMM do
+  grupo. [S. l.]: GitHub, 2026. Disponível em: https://github.com/Ezequielsj/DGEMM-AqrquiComp.
+  Acesso em: 5 nov. 2026.</p>
+  <p>UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. Escola Politécnica. <strong>Arquitetura de
+  Computadores (EEL580)</strong>: atividade prática DGEMM. Rio de Janeiro, 2026.
+  Enunciado.</p>
+  <p>VALGRIND DEVELOPERS. Callgrind: a call-graph generating cache and branch prediction
+  profiler. <em>In</em>: <strong>Valgrind user manual</strong>. Versão 3.22. [S. l.], [2026].
+  Disponível em: https://valgrind.org/docs/manual/cl-manual.html. Acesso em: 5 nov. 2026.</p>
+</div>
+
+<div class="anexos">
+
+<h1 id="anexoA">Correções em relação à versão anterior</h1>
+
+<table>
+  <caption>O que mudou em relação à primeira versão do relatório (03/10/2026) e por quê.</caption>
+  <thead>
+    <tr><th style="width:32%">Versão anterior</th><th>Correção</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Seções citadas como 4.12 e 6.12</td><td>Na 2ª edição RISC-V são 4.13 e 6.13. Incluídas a 1.10 e a 2.21, que a versão em Python e a tradução para C reproduzem.</td></tr>
+    <tr><td>Python com <span class="mono">randint(-100, 100)</span>, sem validação</td><td>Python com <span class="mono">float</span> (double), como no livro, validado por Freivalds. Os dados antigos do i5 são apresentados como medição com inteiros.</td></tr>
+    <tr><td>Durações do Python de 3,06 a 3,25 s, 3,70 a 3,95 s e 17,47 a 18,21 s</td><td>O CSV registra 3,08 a 3,23 s, 3,82 a 4,12 s e 17,71 a 18,44 s. As medianas de GFLOPS estavam certas.</td></tr>
+    <tr><td>"O -O3 pode vetorizar automaticamente a versão base"</td><td>O código gerado é escalar (<span class="mono">addsd</span>, <span class="mono">mulsd</span>); o GCC recusa por causa do acesso com salto.</td></tr>
+    <tr><td>"Intrínsecas explícitas de multiplicação e soma"</td><td>Com <span class="mono">-mfma</span> o GCC fundiu as duas em <span class="mono">vfmadd231pd</span>. Agora a forma do livro usa <span class="mono">-ffp-contract=off</span> e a FMA é variante separada.</td></tr>
+    <tr><td>AVX2 apresentado sem referência ao AVX-512 do livro</td><td>O ganho é comparado ao número de vias (4 no AVX2, 8 no AVX-512 do livro), e o AVX-512 foi medido no Xeon.</td></tr>
+    <tr><td>Threads fixas em 4, dimensões até 512</td><td>Threads de 1 a 8 e dimensões de 32 a 2048, como o livro faz na seção 6.13.</td></tr>
+    <tr><td>Queda em 512 sem explicação</td><td>Explicada por faltas por conflito de conjunto e confirmada com padding e com simulação de cache (seções 7.2 e 7.3).</td></tr>
+    <tr><td>Gráfico em inglês, sem legenda numerada</td><td>Gráficos em português, numerados, com faixa de variação e legenda que diz o que mostram.</td></tr>
+  </tbody>
+</table>
+
+<h1 id="anexoB">Núcleos em C</h1>
+
+<p>Trechos de <span class="mono">dgemm.c</span>. As macros <span class="mono">VLOAD</span>,
+<span class="mono">VBCAST</span>, <span class="mono">MADD</span> e
+<span class="mono">VSTORE</span> viram as intrínsecas de cada arquitetura; por exemplo, no
+AVX-512, <span class="mono">_mm512_load_pd</span>, <span class="mono">_mm512_set1_pd</span>,
+<span class="mono">_mm512_add_pd(c, _mm512_mul_pd(a, b))</span> e
+<span class="mono">_mm512_store_pd</span>. <span class="mono">ld</span> é a dimensão
+principal, igual a <span class="mono">n</span> no livro.</p>
+
+<h2>Paralelismo de subpalavra (3.8)</h2>
+<pre>for (size_t i = 0; i &lt; n; i += VLEN)
+    for (size_t j = 0; j &lt; n; ++j) {
+        vec c0 = VLOAD(C + i + j * ld);
+        for (size_t k = 0; k &lt; n; k++)
+            c0 = MADD(c0, VLOAD(A + i + k * ld), VBCAST(B + k + j * ld));
+        VSTORE(C + i + j * ld, c0);
+    }</pre>
+
+<h2>Desenrolamento (4.13) e blocos (5.15)</h2>
+<pre>static inline void do_block(size_t ld, size_t si, size_t sj, size_t sk,
+                            const double *A, const double *B, double *C)
+{
+    for (size_t i = si; i &lt; si + BLOCKSIZE; i += UNROLL * VLEN)
+        for (size_t j = sj; j &lt; sj + BLOCKSIZE; j++) {
+            vec c[UNROLL];
+            for (int r = 0; r &lt; UNROLL; r++)
+                c[r] = VLOAD(C + i + r * VLEN + j * ld);
+            for (size_t k = sk; k &lt; sk + BLOCKSIZE; k++) {
+                vec b = VBCAST(B + k + j * ld);
+                for (int r = 0; r &lt; UNROLL; r++)
+                    c[r] = MADD(c[r], VLOAD(A + ld * k + r * VLEN + i), b);
+            }
+            for (int r = 0; r &lt; UNROLL; r++)
+                VSTORE(C + i + r * VLEN + j * ld, c[r]);
+        }
+}</pre>
+
+<h2>Múltiplos processadores (6.13)</h2>
+<pre>#pragma omp parallel for
+for (size_t sj = 0; sj &lt; n; sj += BLOCKSIZE)
+    for (size_t si = 0; si &lt; n; si += BLOCKSIZE)
+        for (size_t sk = 0; sk &lt; n; sk += BLOCKSIZE)
+            do_block(ld, si, sj, sk, A, B, C);</pre>
+
+<h1 id="anexoC">Como reproduzir</h1>
+
+<h2>Uma versão isolada</h2>
+<pre>cd codigo
+make -f build.mk x86                       # ou: make -f build.mk arm
+./bin/dgemm_avx512_u4_b32_muladd_p0 blocked 1024      # 5 repetições, CSV na saída
+make -f build.mk x86 UNROLL=16 BLOCKSIZE=128 PAD=8 MADD=fma
+DGEMM_SELFTEST=1 ./bin/dgemm_avx2_u4_b32_muladd_p0 blocked 128   # deve falhar</pre>
+
+<h2>Todos os experimentos</h2>
+<pre>cd codigo
+bash rodar_tudo.sh                          # 30 a 60 min; empacota dados/*.tar.gz
+OUT=../dados/xeon bash experimentos.sh padding threads   # só algumas seções
+bash cachesim.sh                            # simulação de cache (precisa do valgrind)
+python3 graficos.py                         # refaz figuras/ e dados/numeros.json
+python3 figuras_didaticas.py                # refaz os diagramas</pre>
+
+</div>
+
+<p class="nota-final">Arquivos que acompanham este relatório: <span class="mono">codigo/</span>
+(<span class="mono">dgemm.c</span>, <span class="mono">peak.c</span>,
+<span class="mono">dgemm_python.py</span>, <span class="mono">build.mk</span>,
+<span class="mono">experimentos.sh</span>, <span class="mono">rodar_tudo.sh</span>,
+<span class="mono">graficos.py</span>, <span class="mono">figuras_didaticas.py</span>,
+<span class="mono">cachesim.c</span>, <span class="mono">cachesim.sh</span>,
+<span class="mono">LEIA-ME.md</span>); <span class="mono">dados/xeon/</span> e
+<span class="mono">dados/m5/</span> (um CSV por experimento e a descrição do sistema; a
+simulação de cache em <span class="mono">dados/xeon/cachesim.csv</span> e a primeira bateria
+do M5, substituída, em <span class="mono">dados/m5-bateria1/</span>);
+<span class="mono">dados/i5-original/benchmark_resultados_final.csv</span> (medição do grupo
+de 03/10/2026); <span class="mono">dados/i5/</span> (rodada nova no i5, 10/11/2026, com
+<span class="mono">lscpu.txt</span> e <span class="mono">sistema.txt</span>);
+<span class="mono">dados/numeros.json</span> (todos os valores citados, gerados pelo script de
+gráficos); <span class="mono">figuras/</span>. Os valores do livro vêm das seções 1.10, 3.8, 4.13, 5.15 e 6.13 da
+edição listada nas referências.</p>

@@ -1,0 +1,670 @@
+<script type="application/json" id="config">
+{
+  "universidade": "Universidade Federal do Rio de Janeiro",
+  "unidade": "Escola Politécnica",
+  "curso": "Engenharia de Computação e Informação",
+  "aluno": "Lucas Pereira Pacheco de Medeiros",
+  "dre": "126436084",
+  "arquivoAutor": "Lucas-Pacheco",
+  "autores": [
+    {"nome": "Ezequiel de Jesus Santos", "dre": "121056350"},
+    {"nome": "Kelly Pinheiro Soares", "dre": "125170716"},
+    {"nome": "Lucas Pereira Pacheco de Medeiros", "dre": "126436084"},
+    {"nome": "Luiza Teixeira Barcellos Rosauro de Almeida", "dre": "126423803"}
+  ],
+
+  "codigo": "EEL580",
+  "disciplina": "Arquitetura de Computadores",
+  "turma": "9679",
+  "periodo": "2026/2",
+  "professor": "Diego Leonel Cadette Dutra",
+
+  "titulo": "Somador/Subtrator Vetorial de 32 bits com Carry-Lookahead Hierárquico",
+  "subtitulo": "Atividade Prática AVX",
+  "tituloCurto": "Somador Vetorial AVX",
+  "arquivoTitulo": "Somador-Vetorial-AVX",
+  "tipoTrabalho": "Relatório",
+
+  "local": "Rio de Janeiro",
+  "ano": "2026",
+
+  "imagens": {
+    "IMG_1BIT": "figuras/1bitsum.svg",
+    "IMG_CLA4": "figuras/cla4.svg",
+    "IMG_4RIPPLE": "figuras/4bitsum-ripple.svg",
+    "IMG_4CLA": "figuras/4bitsum-lookahead.svg",
+    "IMG_CARRYNET": "figuras/carrynet.svg",
+    "IMG_TOPO": "figuras/32bitsum-vector.svg",
+    "IMG_32RIPPLE": "figuras/32bitsum-ripple.svg"
+  }
+}
+</script>
+
+<nav class="sumario">
+  <h1 class="sem-numero">Sumário</h1>
+  <ul>
+    <li><a href="#s1"><span>1. INTRODUÇÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#s2"><span>2. FUNDAMENTOS</span><span class="pontos"></span></a></li>
+    <li><a href="#s3"><span>3. DECISÕES DE PROJETO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-1"><span>3.1 Carry-lookahead, em dois níveis</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-2"><span>3.2 Implementação própria em vez dos CIs 74181/74182</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-3"><span>3.3 Segmentação por máscara dos sinais G e P</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-4"><span>3.4 Interface fechada e sinais não utilizados</span><span class="pontos"></span></a></li>
+    <li><a href="#s4"><span>4. PROJETO DO CIRCUITO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-1"><span>4.1 Célula de 1 bit</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-2"><span>4.2 Rede de lookahead de quatro vias</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-3"><span>4.3 Bloco de 4 bits</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-4"><span>4.4 Rede vetorial de carries</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-5"><span>4.5 Módulo principal</span><span class="pontos"></span></a></li>
+    <li><a href="#s5"><span>5. VERIFICAÇÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#s6"><span>6. RESULTADOS</span><span class="pontos"></span></a></li>
+    <li><a href="#s7"><span>7. CONCLUSÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#referencias"><span>REFERÊNCIAS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoA"><span>ANEXO A. CASOS DE TESTE DIRIGIDOS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoB"><span>ANEXO B. COMANDOS</span><span class="pontos"></span></a></li>
+  </ul>
+</nav>
+
+<h1 id="s1" class="sem-quebra">Introdução</h1>
+
+<p>Instruções vetoriais como <span class="mono">vpaddb</span> tratam um registrador
+de 512 bits como 64 inteiros de 8 bits e os somam em paralelo, no mesmo circuito
+aritmético de uma soma escalar (INTEL, [2026]). O que distingue os dois modos de operação é apenas o
+controle da propagação do carry entre campos. Este trabalho parte dessa observação:
+um somador de 32 bits torna-se vetorial quando a propagação do carry pode ser
+bloqueada em fronteiras selecionadas.</p>
+
+<p>O enunciado (UNIVERSIDADE FEDERAL DO RIO DE JANEIRO, 2026) pede um único circuito combinacional que some ou subtraia inteiros de
+4, 8, 16 ou 32 bits, com o tamanho do campo escolhido por um sinal de controle,
+projetado para baixa latência, e acompanhado de um circuito de teste com vetores e de um
+módulo em VHDL/Verilog. A interface é fechada (Tabela 1): cinco pinos, sem saída de
+carry. Os critérios de avaliação são corretude, aderência aos requisitos e recursos
+gastos além do necessário.</p>
+
+<table>
+  <caption>Interface do módulo. Não há sinal de estouro: o transbordo de cada campo é
+  descartado, como nas instruções vetoriais sem saturação.</caption>
+  <thead>
+    <tr><th style="width:22%">Sinal</th><th class="c" style="width:12%">Direção</th><th class="c" style="width:12%">Bits</th><th>Função</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">A_i</td><td class="c">entrada</td><td class="c">32</td><td>Primeiro operando.</td></tr>
+    <tr><td class="mono">B_i</td><td class="c">entrada</td><td class="c">32</td><td>Segundo operando.</td></tr>
+    <tr><td class="mono">mode_i</td><td class="c">entrada</td><td class="c">1</td><td>0 = soma, 1 = subtração.</td></tr>
+    <tr><td class="mono">vecSize_i</td><td class="c">entrada</td><td class="c">2</td><td>Campo de 4, 8, 16 ou 32 bits (00, 01, 10, 11).</td></tr>
+    <tr><td class="mono">S_o</td><td class="c">saída</td><td class="c">32</td><td>Resultado, campo a campo.</td></tr>
+  </tbody>
+</table>
+
+<p>O circuito foi projetado no simulador Digital 0.31 (DIGITAL, 2024), em sete módulos hierárquicos,
+cada um com caso de teste embutido. O módulo VHDL foi obtido pela exportação do Digital
+e verificado no GHDL 4.1.0 (GHDL, [2024?]) com o testbench gerado pela mesma exportação. Duas ressalvas
+de método: o testbench exportado usa o nome do arquivo como identificador de entidade
+(<span class="mono">32bitsum-vector_tb</span>), inválido em VHDL, e foi renomeado para
+a simulação sem qualquer outra alteração; e as latências da seção 6 são profundidades
+lógicas obtidas por análise das equações, não por simulação temporal. Os CIs 74181 e
+74182 indicados no enunciado foram analisados mas não instanciados, pelos motivos da
+seção 3.2.</p>
+
+<h1 id="s2">Fundamentos</h1>
+
+<p><strong>Ripple-carry.</strong> A soma binária é realizada coluna a coluna por
+somadores completos de 1 bit, e o carry é a única dependência entre colunas (HARRIS;
+HARRIS, 2021; PATTERSON; HENNESSY, 2021). Encadear
+32 células pelo carry produz o somador <em>ripple-carry</em>, cujo caminho crítico
+cresce linearmente com a largura: cerca de 65 níveis de porta em 32 bits, porque o bit
+mais significativo depende da propagação serial pelos 31 anteriores.</p>
+
+<p><strong>Carry-lookahead.</strong> Cada coluna calcula, apenas a partir de seus
+operandos, um sinal de geração <span class="mono">g = a AND b</span> e um de propagação
+<span class="mono">p = a XOR b</span>. Como não dependem de carry, todos são obtidos em
+um único nível lógico, e cada carry passa a ser uma soma de produtos desses sinais,
+como <span class="mono">c_2 = g_1 + p_1·g_0 + p_1·p_0·c_0</span>. Todos os carries
+ficam disponíveis em profundidade constante, ao custo de uma quantidade de portas que
+cresce com o quadrado da largura numa rede plana.</p>
+
+<p><strong>Lookahead hierárquico.</strong> A mesma formulação se aplica a um grupo de
+colunas: um bloco de 4 bits tem geração de grupo
+<span class="mono">G = g_3 + p_3·g_2 + p_3·p_2·g_1 + p_3·p_2·p_1·g_0</span> e
+propagação de grupo <span class="mono">P = p_3·p_2·p_1·p_0</span>, e uma rede de
+lookahead idêntica à do nível inferior calcula os carries entre blocos. A estrutura se
+repete em cada nível, o que mantém o crescimento das portas linear e o da profundidade
+logarítmico. O CI 74182 implementa uma rede dessas para quatro grupos (TEXAS INSTRUMENTS, [2026b]).</p>
+
+<p><strong>Segmentação e subtração.</strong> Como o carry é a única dependência entre
+colunas, bloquear a propagação em fronteiras selecionadas particiona o somador de 32
+bits em dois de 16, quatro de 8 ou oito de 4. A subtração é obtida por
+<span class="mono">A + (NOT B) + 1</span>, com o <span class="mono">+1</span> injetado
+como carry inicial. Com campos independentes, cada campo precisa do próprio
+<span class="mono">+1</span>: uma fronteira bloqueada não pode simplesmente anular o
+carry, mas deve injetar o valor de <span class="mono">mode_i</span>.</p>
+
+<h1 id="s3">Decisões de projeto</h1>
+
+<h2 id="s3-1">Carry-lookahead, em dois níveis</h2>
+
+<p>O requisito de latência descarta o ripple-carry como solução, mas ele foi
+implementado e medido nos dois tamanhos para que a escolha se apoiasse em dados do
+próprio projeto. Num bloco de 4 bits o lookahead custa 80% mais portas e reduz a
+profundidade de 8 para 6 níveis (Tabela 2); em 32 bits a redução é de 65 para 22,
+porque o ripple cresce linearmente com a largura e o lookahead hierárquico não.</p>
+
+<table>
+  <caption>Custo do lookahead num bloco de 4 bits, medido com o
+  <span class="mono">stats</span> do Digital. Os dois blocos usam a mesma célula de
+  1 bit e a mesma tabela-verdade; só a fiação do carry muda.</caption>
+  <thead>
+    <tr><th>Bloco de 4 bits</th><th class="c">Componentes</th><th class="c">Portas equiv. (2 entradas)</th><th class="c">Níveis até <span class="mono">s_3</span></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Ripple-carry</td><td class="c">20</td><td class="c">20</td><td class="c">8</td></tr>
+    <tr><td>Carry-lookahead</td><td class="c">36</td><td class="c">50</td><td class="c">6</td></tr>
+  </tbody>
+</table>
+
+<p>Entre os oito blocos, em vez de uma rede plana de oito vias (sete equações com
+produtos de até oito fatores, cerca de 35 portas), reutilizamos duas instâncias da rede
+de quatro vias já existente em cada bloco. O custo é de cinco níveis adicionais no
+caminho crítico, sem nenhum módulo novo. É a mesma organização do par 74181/74182.</p>
+
+<h2 id="s3-2">Implementação própria em vez dos CIs 74181/74182</h2>
+
+<p>Os modelos dos dois CIs incluídos no Digital foram analisados, e o tratamento do
+carry-in neles orientou a solução da segmentação. Optou-se, porém, por não os
+instanciar, por dois motivos. O 74181 (TEXAS INSTRUMENTS, [2026a]) opera em lógica negada
+(<span class="mono">~A</span>, <span class="mono">~B</span>,
+<span class="mono">~G</span>, <span class="mono">~P</span>), o que exigiria
+inversores em todo o circuito sem ganho funcional. E a segmentação requer interceptar
+os sinais <span class="mono">G</span> e <span class="mono">P</span> de cada bloco antes
+da rede de lookahead; numa implementação própria em lógica positiva esse ponto de
+intervenção é explícito e de custo mínimo.</p>
+
+<p>Os somadores prontos do Digital (<span class="mono">Adder</span>, 74283) foram
+descartados por um motivo mais direto: expõem apenas <span class="mono">S</span> e
+<span class="mono">C_out</span>. Sem <span class="mono">G</span> e
+<span class="mono">P</span> não há lookahead entre blocos, e o único encadeamento
+possível seria ripple, incompatível com o requisito de latência.</p>
+
+<h2 id="s3-3">Segmentação por máscara dos sinais G e P</h2>
+
+<p>Há sete fronteiras entre os oito blocos, e cada valor de
+<span class="mono">vecSize_i</span> bloqueia um subconjunto delas (Tabela 3). Três
+sinais de permissão são suficientes: as fronteiras ímpares abrem para qualquer campo
+maior que 4 bits, as fronteiras 2 e 6 a partir de 16 bits e a fronteira 4 apenas em
+32 bits.</p>
+
+<table>
+  <caption>Fronteiras fechadas em cada modo. A fronteira <em>k</em> fica entre o bloco
+  <em>k−1</em> e o bloco <em>k</em>. Permissões:
+  <span class="mono">p_a = v0 OR v1</span>, <span class="mono">p_b = v1</span>,
+  <span class="mono">p_c = v0 AND v1</span>.</caption>
+  <thead>
+    <tr><th class="c"><span class="mono">vecSize_i</span></th><th class="c">Campo</th><th>Fechadas</th><th>Campos</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">00</td><td class="c">4 bits</td><td>todas</td><td>[7][6][5][4][3][2][1][0]</td></tr>
+    <tr><td class="c">01</td><td class="c">8 bits</td><td>2, 4, 6</td><td>[7 6][5 4][3 2][1 0]</td></tr>
+    <tr><td class="c">10</td><td class="c">16 bits</td><td>4</td><td>[7 6 5 4][3 2 1 0]</td></tr>
+    <tr><td class="c">11</td><td class="c">32 bits</td><td>nenhuma</td><td>[7 6 5 4 3 2 1 0]</td></tr>
+  </tbody>
+</table>
+
+<p>A decisão central do projeto foi não interromper o sinal de carry. Em vez disso, o
+par <span class="mono">(G, P)</span> que o bloco anterior apresenta à rede de
+lookahead é substituído por um par mascarado. Para cada fronteira <em>k</em>, com
+<span class="mono">perm_k</span> a permissão correspondente:</p>
+
+<pre>A_k = perm_k · G_(k−1)  +  (NOT perm_k) · mode_i     → um multiplexador 2:1
+B_k = perm_k · P_(k−1)                                 → uma AND</pre>
+
+<p>A rede recebe <span class="mono">(A_k, B_k)</span> no lugar de
+<span class="mono">(G_(k−1), P_(k−1))</span> e calcula, sem modificação,
+<span class="mono">C_k = A_k + B_k·C_(k−1)</span>. Com a fronteira aberta
+(<span class="mono">perm_k = 1</span>) nada muda. Com a fronteira bloqueada
+(<span class="mono">perm_k = 0</span>), tem-se <span class="mono">A_k = mode_i</span>
+e <span class="mono">B_k = 0</span>: o bloco anterior é apresentado à rede como um
+bloco que gera exatamente <span class="mono">mode_i</span> e não propaga, de modo que
+o carry que entra no bloco <em>k</em> é <span class="mono">mode_i</span>,
+independentemente dos blocos anteriores. Na soma isso anula o carry; na subtração
+injeta o <span class="mono">+1</span> do complemento de dois daquele campo. A rede de
+lookahead permanece independente de <span class="mono">vecSize_i</span>. Custo: sete
+multiplexadores, sete portas AND e duas portas de permissão.</p>
+
+<h2 id="s3-4">Interface fechada e sinais não utilizados</h2>
+
+<p>Com a interface restrita a cinco pinos e módulos genéricos reutilizados, alguns
+sinais ficam não conectados, e nenhum representa custo adicional: o
+<span class="mono">C_out</span> dos oito blocos (os carries vêm da rede vetorial), o
+<span class="mono">G</span> e <span class="mono">P</span> do bloco 7 (não há fronteira
+8) e a quarta posição da segunda rede de quatro vias, aterrada (há sete fronteiras). O
+transbordo de cada campo é descartado, como nas instruções vetoriais com
+<em>wrap-around</em>; as variantes com saturação (<span class="mono">vpaddusb</span>)
+exigiriam detecção de estouro por campo, o que a interface especificada não comporta.</p>
+
+<h1 id="s4">Projeto do circuito</h1>
+
+<p>O circuito foi construído de baixo para cima, em sete módulos, cada um verificado
+antes de ser instanciado pelo seguinte (Tabela 4). O Digital resolve instâncias pelo
+nome do arquivo; os sete arquivos são, portanto, entregues em conjunto.</p>
+
+<table>
+  <caption>Hierarquia do projeto. Os dois últimos são referências de comparação, não
+  parte do módulo entregue.</caption>
+  <thead>
+    <tr><th style="width:28%">Arquivo</th><th style="width:36%">Conteúdo</th><th>Instancia</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">1bitsum.dig</td><td>Célula de 1 bit com <span class="mono">g</span> e <span class="mono">p</span></td><td>nenhum</td></tr>
+    <tr><td class="mono">cla4.dig</td><td>Rede de lookahead de quatro vias</td><td>nenhum</td></tr>
+    <tr><td class="mono">4bitsum-lookahead.dig</td><td>Bloco de 4 bits com <span class="mono">G</span> e <span class="mono">P</span></td><td>4× célula, 1× <span class="mono">cla4</span></td></tr>
+    <tr><td class="mono">carrynet.dig</td><td>Permissões, máscara e carries entre blocos</td><td>2× <span class="mono">cla4</span></td></tr>
+    <tr class="total"><td class="mono">32bitsum-vector.dig</td><td>Módulo principal</td><td>8× bloco, 1× <span class="mono">carrynet</span></td></tr>
+    <tr><td class="mono">4bitsum-ripple.dig</td><td>Referência: bloco ripple de 4 bits</td><td>4× célula</td></tr>
+    <tr><td class="mono">32bitsum-ripple.dig</td><td>Referência: somador ripple de 32 bits</td><td>8× bloco ripple</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-1">Célula de 1 bit</h2>
+
+<p>Um somador completo convencional (Figura 1) que, além de <span class="mono">s</span>
+e <span class="mono">C_out</span>, expõe <span class="mono">g = a AND b</span> e
+<span class="mono">p = a XOR b</span>. O sinal de propagação usa XOR, e não OR, porque
+serve também como termo parcial da soma (<span class="mono">s = p XOR c_in</span>),
+o que economiza uma porta por bit. O <span class="mono">C_out</span> é utilizado apenas
+no bloco ripple de referência.</p>
+
+<figure>
+  <img src="IMG_1BIT" style="max-width:78%">
+  <figcaption>Célula de 1 bit. As duas portas da esquerda são o
+  <span class="mono">g</span> e o <span class="mono">p</span>; a AND e a OR à direita
+  formam o carry-out clássico. É a mesma célula nos dois somadores de 4 bits, o que
+  isola a comparação da seção 6 à estratégia de carry.</figcaption>
+</figure>
+
+<h2 id="s4-2">Rede de lookahead de quatro vias</h2>
+
+<p>O <span class="mono">cla4</span> (Figura 2) recebe quatro pares
+<span class="mono">(g, p)</span> e um carry inicial e produz os três carries internos,
+os sinais de grupo <span class="mono">G</span> e <span class="mono">P</span> e
+<span class="mono">C_out = G + P·cin</span>. Esta última saída permite compor duas
+instâncias sem lógica intermediária: o <span class="mono">C_out</span> da primeira é
+exatamente o carry inicial da segunda. As equações são implementadas com portas de
+múltiplas entradas, uma por faixa, interligadas por túneis. O mesmo módulo é
+instanciado em cada bloco de 4 bits e, duas vezes, na rede entre blocos.</p>
+
+<figure>
+  <img src="IMG_CLA4">
+  <figcaption>Rede de carry-lookahead de quatro vias. Cada faixa é uma soma de
+  produtos: uma camada de AND alimentando uma OR. Entradas e saídas por túneis, para
+  que a rede não dependa de onde estão as células.</figcaption>
+</figure>
+
+<h2 id="s4-3">Bloco de 4 bits</h2>
+
+<p>Quatro células e uma instância do <span class="mono">cla4</span> (Figura 3). Os
+sinais <span class="mono">g</span> e <span class="mono">p</span> das células alimentam
+a rede, e os carries por ela produzidos retornam às células em paralelo. Entradas e
+saída são barramentos de 4 bits, o que reduz o bloco a sete pinos. A Figura 4 mostra o
+bloco ripple construído com as mesmas células; a única diferença é a interligação do
+carry.</p>
+
+<figure>
+  <img src="IMG_4CLA">
+  <figcaption>Bloco de 4 bits com lookahead. Os quatro <span class="mono">C_out</span>
+  das células ficam sem uso; o bloco expõe <span class="mono">G</span>,
+  <span class="mono">P</span> e <span class="mono">C_out</span>, que é o que o nível
+  seguinte precisa para tratá-lo como uma coluna.</figcaption>
+</figure>
+
+<figure>
+  <img src="IMG_4RIPPLE" style="max-width:68%">
+  <figcaption>Bloco de 4 bits ripple-carry, a referência de comparação. Mesmas
+  células, com o <span class="mono">C_out</span> de cada uma no
+  <span class="mono">C_in</span> da seguinte.</figcaption>
+</figure>
+
+<h2 id="s4-4">Rede vetorial de carries</h2>
+
+<p>O <span class="mono">carrynet</span> (Figura 5) concentra a lógica vetorial:
+recebe <span class="mono">G</span> e <span class="mono">P</span> de cada bloco, o modo
+e o tamanho do campo, e produz o carry de entrada de cada um dos oito blocos. O
+isolamento num módulo próprio foi uma decisão de verificação: é a única parte do
+projeto sem equivalente nos níveis anteriores, e como módulo pôde ser testada
+exaustivamente em separado. Internamente: as permissões (um distribuidor e duas
+portas), a máscara (sete multiplexadores e sete AND) e duas instâncias do
+<span class="mono">cla4</span>, a primeira cobrindo as fronteiras 1 a 4 com
+<span class="mono">C_0 = mode_i</span>, a segunda cobrindo as fronteiras 5 a 7 com o
+<span class="mono">C_out</span> da primeira como carry inicial.</p>
+
+<figure>
+  <img src="IMG_CARRYNET">
+  <figcaption>Rede vetorial de carries. À esquerda as permissões, no centro as sete
+  fronteiras (um MUX e uma AND cada), à direita as duas redes de quatro vias emendadas
+  pelo <span class="mono">C_out</span>. O <span class="mono">C_0</span> é um
+  <em>pass-through</em> de <span class="mono">mode_i</span>, para que o topo leia os
+  oito carries de uma única fonte.</figcaption>
+</figure>
+
+<h2 id="s4-5">Módulo principal</h2>
+
+<p>O módulo principal (Figura 6) contém apenas interligação. O operando
+<span class="mono">B_i</span> passa por um XOR de 32 bits com
+<span class="mono">mode_i</span> replicado por um extensor de sinal, o que o inverte
+na subtração. Dois distribuidores separam os operandos em oito nibbles para os oito
+blocos; cada bloco entrega <span class="mono">G</span> e <span class="mono">P</span>
+ao <span class="mono">carrynet</span> por túneis e dele recebe o carry inicial; um
+terceiro distribuidor reúne as oito saídas em <span class="mono">S_o</span>. A
+Figura 7 mostra o ripple de 32 bits, com o mesmo caminho de dados e os blocos
+encadeados pelo carry.</p>
+
+<figure>
+  <img src="IMG_TOPO">
+  <figcaption>Módulo principal, com os cinco pinos exigidos. Os blocos ficam na ordem
+  do distribuidor, bloco 0 no topo, para que os fios de dados saiam retos; carries,
+  <span class="mono">G</span> e <span class="mono">P</span> viajam por túneis.</figcaption>
+</figure>
+
+<figure>
+  <img src="IMG_32RIPPLE">
+  <figcaption>Somador ripple-carry de 32 bits, a referência em escala real. Mesmo
+  caminho de dados, blocos encadeados pelo carry. Serve para medir a latência do ripple
+  e para a verificação cruzada da seção 5.</figcaption>
+</figure>
+
+<h1 id="s5">Verificação</h1>
+
+<p>Cada módulo contém um caso de teste do Digital, com vetores gerados por laços e o
+valor esperado calculado por um modelo de referência independente do circuito. Foram
+adotadas duas regras: nenhum módulo é instanciado antes de passar no próprio teste, e
+qualquer alteração dispara a repetição de todos os testes, pois a modificação de um
+módulo compartilhado afeta os dependentes sem que sejam editados. O script
+<span class="mono">testar-tudo.sh</span> (Anexo B) executa os sete testes. A Tabela 5
+resume a cobertura.</p>
+
+<table>
+  <caption>Cobertura dos testes embutidos. Todos passam na versão entregue.</caption>
+  <thead>
+    <tr><th style="width:28%">Módulo</th><th class="c">Casos</th><th>Natureza</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">1bitsum</td><td class="c">8</td><td>exaustivo</td></tr>
+    <tr><td class="mono">cla4</td><td class="c">512</td><td>exaustivo: 8 sinais g/p × 2 carries</td></tr>
+    <tr><td class="mono">4bitsum-ripple</td><td class="c">512</td><td>exaustivo: 16 × 16 × 2 carries</td></tr>
+    <tr><td class="mono">4bitsum-lookahead</td><td class="c">512</td><td>exaustivo, incluindo <span class="mono">G</span> e <span class="mono">P</span></td></tr>
+    <tr><td class="mono">carrynet</td><td class="c">131.072</td><td>exaustivo: 14 sinais G/P × 2 modos × 4 tamanhos</td></tr>
+    <tr class="total"><td class="mono">32bitsum-vector</td><td class="c">16.044</td><td>44 dirigidos + 2.000 aleatórios × 4 modos × soma/subtração</td></tr>
+    <tr><td class="mono">32bitsum-ripple</td><td class="c">4.000</td><td>2.000 aleatórios × soma/subtração</td></tr>
+  </tbody>
+</table>
+
+<p>No <span class="mono">carrynet</span>, o modelo de referência calcula os carries
+pela recorrência serial <span class="mono">C_k = A_k + B_k·C_(k−1)</span>, enquanto o
+circuito os calcula em paralelo; os 131.072 casos concordando provam que a versão
+rápida é equivalente à óbvia. No módulo principal, os 44 casos dirigidos (Anexo A)
+discriminam defeitos específicos: <span class="mono">0xFFFFFFFF + 0x11111111</span>
+tem resposta diferente em cada modo, então qualquer fronteira que vaze aparece;
+valores assimétricos como <span class="mono">0x9ABCDEF0</span> denunciam nibble fora
+de ordem; <span class="mono">0 − x</span> em cada campo denuncia a falta do
+<span class="mono">+1</span>.</p>
+
+<p>Duas verificações independentes complementam os testes embutidos. Os mesmos 3.000
+pares aleatórios, em soma e subtração, foram aplicados ao ripple de 32 bits e ao módulo
+principal em modo 32 bits, com saídas idênticas em todos os casos: duas implementações
+que não compartilham a lógica de carry, em concordância. E o VHDL exportado foi
+compilado no GHDL com o testbench gerado pela exportação, que reproduz os 16.044
+vetores como asserções; a simulação terminou sem nenhuma asserção violada.</p>
+
+<p>Registram-se os defeitos detectados pelos testes durante o desenvolvimento, nenhum
+deles visível no esquema: um túnel nomeado <span class="mono">g0</span> em vez de
+<span class="mono">g_0</span>; um <span class="mono">C_out</span> sem o termo do carry
+inicial, que falhava apenas quando <span class="mono">B</span> era o complemento exato
+de <span class="mono">A</span>; três saídas de carry conectadas com rotação de uma
+posição, indetectável em modo 4 bits; uma correção no <span class="mono">cla4</span>
+que invalidou o bloco dependente; e a cadeia do ripple de 32 bits montada em sentido
+inverso. Todos eram defeitos de conectividade ou nomenclatura, não de lógica.</p>
+
+<h1 id="s6">Resultados</h1>
+
+<p>A Tabela 6 traz a contagem de componentes dos dois somadores de 32 bits, obtida com
+o comando <span class="mono">stats</span> do Digital sobre o circuito achatado.
+Distribuidores, túneis e o extensor de sinal não entram, por serem fiação. A conversão
+para portas de duas entradas conta uma porta de <em>n</em> entradas como
+<em>n − 1</em>, um MUX 2:1 como quatro e o XOR de 32 bits como 32.</p>
+
+<table>
+  <caption>Componentes dos dois somadores de 32 bits, medidos com
+  <span class="mono">CLI stats</span>. O vetorial inclui a segmentação, que o ripple
+  não tem; a comparação de área favorece o ripple além do que a estratégia de carry
+  sozinha justificaria.</caption>
+  <thead>
+    <tr><th>Componente</th><th class="c">Ripple 32 bits</th><th class="c">Vetorial lookahead 32 bits</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>AND, 2 entradas</td><td class="c">64</td><td class="c">122</td></tr>
+    <tr><td>AND, 3 entradas</td><td class="c">0</td><td class="c">30</td></tr>
+    <tr><td>AND, 4 entradas</td><td class="c">0</td><td class="c">30</td></tr>
+    <tr><td>OR, 2 entradas</td><td class="c">32</td><td class="c">53</td></tr>
+    <tr><td>OR, 3 entradas</td><td class="c">0</td><td class="c">10</td></tr>
+    <tr><td>OR, 4 entradas</td><td class="c">0</td><td class="c">20</td></tr>
+    <tr><td>XOR, 2 entradas</td><td class="c">64</td><td class="c">64</td></tr>
+    <tr><td>XOR, 32 bits</td><td class="c">1</td><td class="c">1</td></tr>
+    <tr><td>Multiplexador 2:1</td><td class="c">0</td><td class="c">7</td></tr>
+    <tr><td>Total de componentes</td><td class="c">161</td><td class="c">337</td></tr>
+    <tr class="total"><td>Equivalente em portas de 2 entradas</td><td class="c">192</td><td class="c">529</td></tr>
+  </tbody>
+</table>
+
+<p>A latência é a profundidade do caminho crítico em níveis de porta de duas entradas
+(uma porta de <em>n</em> entradas conta <span class="mono">⌈log₂ n⌉</span>, um MUX
+conta dois). No ripple, o carry ondula por 32 células: 1 nível para o XOR do modo,
+1 para <span class="mono">g</span>/<span class="mono">p</span>, 2 por célula nas 31
+transferências e 1 no XOR final, totalizando 65. No vetorial, o pior caso é o bit 31 em modo 32
+bits, decomposto na Tabela 7.</p>
+
+<table>
+  <caption>Caminho crítico do módulo vetorial, do operando ao bit 31 de
+  <span class="mono">S_o</span>, em modo 32 bits.</caption>
+  <thead>
+    <tr><th style="width:8%" class="c">#</th><th>Etapa</th><th class="c" style="width:14%">Níveis</th><th class="c" style="width:16%">Acumulado</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="c">1</td><td>XOR de <span class="mono">B_i</span> com o modo estendido</td><td class="c">1</td><td class="c">1</td></tr>
+    <tr><td class="c">2</td><td><span class="mono">g</span> e <span class="mono">p</span> nas células</td><td class="c">1</td><td class="c">2</td></tr>
+    <tr><td class="c">3</td><td><span class="mono">G</span> do bloco (AND4 + OR4)</td><td class="c">4</td><td class="c">6</td></tr>
+    <tr><td class="c">4</td><td>Máscara: MUX de <span class="mono">A_k</span></td><td class="c">2</td><td class="c">8</td></tr>
+    <tr><td class="c">5</td><td><span class="mono">cla4</span> #1 até <span class="mono">C_out = G + P·C_0</span></td><td class="c">5</td><td class="c">13</td></tr>
+    <tr><td class="c">6</td><td><span class="mono">cla4</span> #2, do carry inicial até <span class="mono">c_3</span></td><td class="c">4</td><td class="c">17</td></tr>
+    <tr><td class="c">7</td><td><span class="mono">cla4</span> do bloco 7, do carry inicial até <span class="mono">c_3</span></td><td class="c">4</td><td class="c">21</td></tr>
+    <tr class="total"><td class="c">8</td><td>XOR final da soma no bit 31</td><td class="c">1</td><td class="c">22</td></tr>
+  </tbody>
+</table>
+
+<div class="destaque">
+  <div class="rotulo-bloco">Resultado</div>
+  <p>Somador/subtrator vetorial de 32 bits com 337 componentes (529 portas equivalentes)
+  e caminho crítico de 22 níveis, contra 65 do ripple-carry de mesma largura: 2,8 vezes
+  as portas para cerca de um terço da latência. Corretude verificada por 16.044 casos no Digital,
+  os mesmos 16.044 no GHDL sobre o VHDL exportado, e 3.000 casos de verificação cruzada
+  contra a implementação ripple.</p>
+</div>
+
+<table>
+  <caption>Resumo. Componentes e portas medidos com o Digital; níveis obtidos por
+  análise das equações.</caption>
+  <thead>
+    <tr><th>Circuito</th><th class="c">Componentes</th><th class="c">Portas equiv.</th><th class="c">Níveis</th><th class="c">Vetorial</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Ripple-carry 4 bits</td><td class="c">20</td><td class="c">20</td><td class="c">8</td><td class="c">não</td></tr>
+    <tr><td>Lookahead 4 bits</td><td class="c">36</td><td class="c">50</td><td class="c">6</td><td class="c">não</td></tr>
+    <tr><td>Ripple-carry 32 bits</td><td class="c">161</td><td class="c">192</td><td class="c">65</td><td class="c">não</td></tr>
+    <tr class="total"><td>Vetorial lookahead 32 bits</td><td class="c">337</td><td class="c">529</td><td class="c">22</td><td class="c">4/8/16/32</td></tr>
+  </tbody>
+</table>
+
+<p>Quanto a recursos além do estritamente necessário: os sinais não conectados da
+seção 3.4 não custam portas. A quarta posição da segunda rede de quatro vias implica
+cerca de seis portas ociosas, custo de reutilizar o módulo em vez de projetar uma rede
+de três vias dedicada, e inferior ao de manter dois módulos distintos. A máscara usa
+multiplexadores por clareza de intenção (seleção entre o <span class="mono">G</span>
+real e o modo); internamente um MUX 2:1 equivale à soma de produtos correspondente,
+sem economia de área.</p>
+
+<h1 id="s7">Conclusão</h1>
+
+<p>O circuito atende aos requisitos do enunciado: um único módulo combinacional com
+os cinco pinos especificados, campos de 4, 8, 16 e 32 bits, soma e subtração, projetado
+para baixa latência com carry-lookahead em dois níveis. O módulo VHDL e o circuito de
+teste foram entregues, e o VHDL foi verificado em simulador independente.</p>
+
+<p>Três resultados de projeto merecem registro. O carry é a única dependência entre
+colunas, e controlá-lo nas fronteiras adequadas converte um somador em somador vetorial
+sem lógica aritmética adicional. O controle correto atua sobre os sinais
+<span class="mono">G</span> e <span class="mono">P</span>, não sobre o carry, e o
+valor injetado na fronteira bloqueada deve ser <span class="mono">mode_i</span>, não
+zero, sob pena de invalidar a subtração por campo. E o lookahead escala por
+composição: a mesma rede de quatro vias serve dentro do bloco e entre blocos, sem lógica
+de interface.</p>
+
+<p>Quanto ao método, todos os defeitos encontrados foram de conectividade ou
+nomenclatura, e nenhum era detectável por inspeção do esquema. Um teste exaustivo em
+cada nível da hierarquia, repetido a cada alteração, foi o que permitiu integrar 337
+componentes com garantia de corretude.</p>
+
+<h1 id="referencias" class="sem-numero centro">Referências</h1>
+<div class="referencias">
+  <p>DIGITAL: a digital logic designer and circuit simulator. Versão 0.31. [S. l.]: GitHub,
+  2024. Disponível em: https://github.com/hneemann/Digital. Acesso em: 5 nov. 2026.</p>
+  <p>GHDL: VHDL 2008/93/87 simulator. Versão 4.1.0. [S. l.]: GitHub, [2024?]. Disponível em:
+  https://github.com/ghdl/ghdl. Acesso em: 5 nov. 2026.</p>
+  <p>HARRIS, Sarah L.; HARRIS, David. <strong>Digital design and computer
+  architecture</strong>: RISC-V edition. Cambridge, MA: Morgan Kaufmann, 2021.</p>
+  <p>INTEL. <strong>Intel Intrinsics Guide</strong>. [S. l.], [2026]. Disponível em:
+  https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html. Acesso em:
+  5 nov. 2026.</p>
+  <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
+  RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
+  Kaufmann, 2021.</p>
+  <p>TEXAS INSTRUMENTS. <strong>SN54LS181</strong>: arithmetic logic units/function
+  generators. Dallas, [2026a]. Disponível em: https://www.ti.com/product/SN54LS181. Acesso
+  em: 5 nov. 2026.</p>
+  <p>TEXAS INSTRUMENTS. <strong>SN54S182</strong>: look-ahead carry generators. Dallas,
+  [2026b]. Disponível em: https://www.ti.com/product/SN54S182. Acesso em: 5 nov. 2026.</p>
+  <p>UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. Escola Politécnica. Departamento de Engenharia
+  Eletrônica e de Computação. <strong>Arquitetura de Computadores</strong>: atividade
+  prática AVX. Rio de Janeiro, 2026. Enunciado.</p>
+</div>
+
+<div class="anexos">
+
+<h1 id="anexoA">Casos de teste dirigidos</h1>
+
+<p>Os 44 casos abaixo compõem a primeira parte do teste embutido em
+<span class="mono">32bitsum-vector.dig</span>. Os valores esperados foram gerados por
+um modelo de referência em Python que soma ou subtrai campo a campo, e conferidos
+contra uma implementação VHDL independente antes de serem adotados. Formato:
+<span class="mono">A_i B_i mode_i vecSize_i S_o</span>.</p>
+
+<pre class="longo">0x11111111 0x22222222 0 0b00 0x33333333    # soma trivial, nenhum carry cruza
+0x11111111 0x22222222 0 0b01 0x33333333
+0x11111111 0x22222222 0 0b10 0x33333333
+0x11111111 0x22222222 0 0b11 0x33333333
+0xFFFFFFFF 0x11111111 0 0b00 0x00000000    # cada campo estoura, carry nao vaza
+0xFFFFFFFF 0x11111111 0 0b01 0x10101010
+0xFFFFFFFF 0x11111111 0 0b10 0x11101110
+0xFFFFFFFF 0x11111111 0 0b11 0x11111110
+0x88888888 0x88888888 0 0b00 0x00000000    # MSB de cada nibble na fronteira
+0x88888888 0x88888888 0 0b01 0x10101010
+0x88888888 0x88888888 0 0b10 0x11101110
+0x88888888 0x88888888 0 0b11 0x11111110
+0x7FFFFFFF 0x00000001 0 0b00 0x7FFFFFF0    # propagacao maxima dentro do campo
+0x7FFFFFFF 0x00000001 0 0b01 0x7FFFFF00
+0x7FFFFFFF 0x00000001 0 0b10 0x7FFF0000
+0x7FFFFFFF 0x00000001 0 0b11 0x80000000
+0x00000000 0x11111111 1 0b00 0xFFFFFFFF    # borrow: 0 - x em cada campo
+0x00000000 0x11111111 1 0b01 0xEFEFEFEF
+0x00000000 0x11111111 1 0b10 0xEEEFEEEF
+0x00000000 0x11111111 1 0b11 0xEEEEEEEF
+0x11111111 0x22222222 1 0b00 0xFFFFFFFF    # borrow cruzando fronteira
+0x11111111 0x22222222 1 0b01 0xEFEFEFEF
+0x11111111 0x22222222 1 0b10 0xEEEFEEEF
+0x11111111 0x22222222 1 0b11 0xEEEEEEEF
+0x12345678 0x12345678 1 0b00 0x00000000    # x - x = 0 em todo campo
+0x12345678 0x12345678 1 0b01 0x00000000
+0x12345678 0x12345678 1 0b10 0x00000000
+0x12345678 0x12345678 1 0b11 0x00000000
+0xFFFFFFFF 0x00000001 1 0b00 0xFFFFFFFE    # subtracao sem borrow
+0xFFFFFFFF 0x00000001 1 0b01 0xFFFFFFFE
+0xFFFFFFFF 0x00000001 1 0b10 0xFFFFFFFE
+0xFFFFFFFF 0x00000001 1 0b11 0xFFFFFFFE
+0x9ABCDEF0 0x0FEDCBA9 0 0b00 0x99999999    # padrao assimetrico, soma
+0x9ABCDEF0 0x0FEDCBA9 0 0b01 0xA9A9A999
+0x9ABCDEF0 0x0FEDCBA9 0 0b10 0xAAA9AA99
+0x9ABCDEF0 0x0FEDCBA9 0 0b11 0xAAAAAA99
+0x9ABCDEF0 0x0FEDCBA9 1 0b00 0x9BDF1357    # padrao assimetrico, subtracao
+0x9ABCDEF0 0x0FEDCBA9 1 0b01 0x8BCF1347
+0x9ABCDEF0 0x0FEDCBA9 1 0b10 0x8ACF1347
+0x9ABCDEF0 0x0FEDCBA9 1 0b11 0x8ACF1347
+0x00000000 0x00000000 0 0b11 0x00000000    # zero + zero
+0xFFFFFFFF 0xFFFFFFFF 0 0b11 0xFFFFFFFE    # all-ones + all-ones, 32 bits
+0xFFFFFFFF 0xFFFFFFFF 0 0b00 0xEEEEEEEE    # all-ones + all-ones, 4 bits
+0x80000000 0x80000000 0 0b11 0x00000000    # MSB isolado, 32 bits</pre>
+
+<h1 id="anexoB">Comandos</h1>
+
+<h2>Rodar todos os testes</h2>
+
+<pre>#!/bin/bash
+# testar-tudo.sh: roda o caso de teste embutido de todos os .dig da pasta
+DIGITAL="../../material/ferramentas/Digital/Digital.jar"
+for f in *.dig; do
+  printf "%-26s " "$f"
+  java -cp "$DIGITAL" CLI test -circ "$f" | head -1
+done</pre>
+
+<h2>Um circuito com a tabela de divergências · contagem de componentes · figura</h2>
+
+<pre>java -cp Digital.jar CLI test  -circ 32bitsum-vector.dig -verbose
+java -cp Digital.jar CLI stats -dig  32bitsum-vector.dig
+java -cp Digital.jar CLI svg   -dig  32bitsum-vector.dig -svg figuras/32bitsum-vector.svg -hideTest -ieee</pre>
+
+<h2>Simulação do VHDL exportado no GHDL</h2>
+
+<pre># o identificador da entidade do testbench exportado nao e valido em VHDL;
+# renomeado sem outra alteracao
+sed 's/32bitsum-vector_tb/somador_vetorial_tb/g' \
+    32bitsum-vector_tb.vhdl &gt; tb.vhdl
+ghdl -a --std=08 32bitsum-vector.vhdl tb.vhdl
+ghdl -e --std=08 somador_vetorial_tb
+ghdl -r --std=08 somador_vetorial_tb      # termina sem assercao violada</pre>
+
+<h2>Modelo de referência dos casos dirigidos</h2>
+
+<pre>LARGURA = {0: 4, 1: 8, 2: 16, 3: 32}
+
+def referencia(a, b, mode, vecsize):
+    w = LARGURA[vecsize]
+    mask = (1 &lt;&lt; w) - 1
+    out = 0
+    for k in range(32 // w):
+        av = (a &gt;&gt; (k * w)) &amp; mask
+        bv = (b &gt;&gt; (k * w)) &amp; mask
+        campo = (av - bv) &amp; mask if mode else (av + bv) &amp; mask
+        out |= campo &lt;&lt; (k * w)
+    return out</pre>
+
+</div>
+
+<p class="nota-final">Arquivos que acompanham este relatório:
+<span class="mono">32bitsum-vector.dig</span> (módulo principal),
+<span class="mono">carrynet.dig</span>, <span class="mono">4bitsum-lookahead.dig</span>,
+<span class="mono">cla4.dig</span>, <span class="mono">1bitsum.dig</span> (módulos da
+hierarquia, necessários para abrir o principal),
+<span class="mono">4bitsum-ripple.dig</span> e <span class="mono">32bitsum-ripple.dig</span>
+(referências de comparação), <span class="mono">32bitsum-vector.vhdl</span> e
+<span class="mono">32bitsum-vector_tb.vhdl</span> (módulo e testbench exportados pelo
+Digital), <span class="mono">testar-tudo.sh</span> e a pasta
+<span class="mono">figuras/</span>. Todos os casos de teste estão embutidos nos
+arquivos <span class="mono">.dig</span>. Digital 0.31, GHDL 4.1.0.
+Contagens de componentes medidas com <span class="mono">CLI stats</span>; profundidades
+lógicas obtidas por análise das equações, não por simulação temporal.</p>

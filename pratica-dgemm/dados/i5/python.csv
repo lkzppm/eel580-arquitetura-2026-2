@@ -1,0 +1,10 @@
+isa,variant,n,threads,unroll,blocksize,madd,rep,calls,seconds,gflops,relerr,pad
+python,python,64,1,0,0,-,1,1,0.037886,0.0138,5.79e-16
+python,python,64,1,0,0,-,2,1,0.033334,0.0157,5.79e-16
+python,python,64,1,0,0,-,3,1,0.030479,0.0172,5.79e-16
+python,python,128,1,0,0,-,1,1,0.235747,0.0178,1.73e-15
+python,python,128,1,0,0,-,2,1,0.250617,0.0167,1.73e-15
+python,python,128,1,0,0,-,3,1,0.217045,0.0193,1.73e-15
+python,python,256,1,0,0,-,1,1,1.810838,0.0185,1.57e-15
+python,python,256,1,0,0,-,2,1,1.864450,0.0180,1.57e-15
+python,python,512,1,0,0,-,1,1,39.213718,0.0068,7.70e-16

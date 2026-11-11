@@ -1,0 +1,164 @@
+<script type="application/json" id="config">
+{
+  "universidade": "Universidade Federal do Rio de Janeiro",
+  "unidade": "Escola Politécnica",
+  "curso": "Engenharia de Computação e Informação",
+  "aluno": "Lucas Pereira Pacheco de Medeiros",
+  "dre": "126436084",
+  "arquivoAutor": "Lucas-Pacheco",
+
+  "codigo": "EEL000",
+  "disciplina": "Nome da Disciplina",
+  "turma": "0000",
+  "periodo": "2026/2",
+  "professor": "Nome do Professor",
+
+  "titulo": "Título do trabalho como sai na capa",
+  "subtitulo": "",
+  "tituloCurto": "Titulo curto para o rodape",
+  "arquivoTitulo": "Titulo-Do-Arquivo",
+  "tipoTrabalho": "Relatório",
+
+  "local": "Rio de Janeiro",
+  "ano": "2026",
+
+  "imagens": {}
+}
+</script>
+
+<!--
+  ═══════════════════════════════════════════════════════════════════════
+  MODELO DE RELATÓRIO · ECI / Escola Politécnica / UFRJ
+  Padrão descrito em templates/PADRAO-RELATORIOS.md
+
+  COMO USAR
+  1. Copie este arquivo para a pasta da entrega, com o nome `relatorio.html`.
+  2. Preencha o bloco `config` acima. `arquivoTitulo` define o nome do PDF.
+  3. Escreva o corpo abaixo usando os blocos deste modelo.
+  4. Gere o PDF:   python3 ../../../../templates/build-relatorio.py relatorio.html
+     (o nome do PDF sai padronizado automaticamente)
+
+  O QUE O SCRIPT FAZ SOZINHO
+  - capa e folha de rosto ABNT, com o brasão embutido
+  - numeração de seções (1., 1.1) e de figuras e tabelas
+  - páginas do sumário no lugar certo
+  - rodapé de identificação e número de página
+  - metadados do PDF (título e autor)
+
+  IMAGENS
+  Declare em `config.imagens` um marcador por imagem, com o caminho relativo:
+      "imagens": { "IMG_GRAFICO": "figuras/grafico.png" }
+  e use o marcador no src:  <img src="IMG_GRAFICO">
+  ═══════════════════════════════════════════════════════════════════════
+-->
+
+<!-- ══════════════ SUMÁRIO ══════════════
+     Uma linha por seção. `class="n2"` recua as subseções.
+     O número da página é preenchido pelo href; mantenha os ids em sincronia. -->
+<nav class="sumario">
+  <h1 class="sem-numero">Sumário</h1>
+  <ul>
+    <li><a href="#s1"><span>1. PRIMEIRA SEÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s1-1"><span>1.1 Primeira subseção</span><span class="pontos"></span></a></li>
+    <li><a href="#s2"><span>2. SEGUNDA SEÇÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#referencias"><span>REFERÊNCIAS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoA"><span>ANEXO A. TÍTULO DO ANEXO</span><span class="pontos"></span></a></li>
+  </ul>
+</nav>
+
+<!-- ══════════════ CORPO ══════════════
+     Cada <h1> começa em página nova. O primeiro leva `class="sem-quebra"`
+     porque o sumário já quebrou a página. -->
+
+<h1 id="s1" class="sem-quebra">Primeira seção</h1>
+
+<p>Parágrafo comum: Arial 12 pt, entrelinha 1,5, justificado. Escreva o título
+da seção em caixa mista aqui no HTML; o CSS coloca em caixa alta e numera.</p>
+
+<h2 id="s1-1">Primeira subseção</h2>
+
+<p>Texto com <strong>destaque em negrito</strong>, um identificador em
+<span class="mono">fonte monoespaçada</span> e uma equação no meio da linha.</p>
+
+<!-- ── tabela ─────────────────────────────────────────────────────── -->
+<table>
+  <caption>Legenda da tabela, acima dela, numerada automaticamente.</caption>
+  <thead>
+    <tr><th style="width:30%">Coluna</th><th class="c">Centralizada</th><th>Descrição</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Linha 1</td><td class="c">✓</td><td>Conteúdo.</td></tr>
+    <tr><td>Linha 2</td><td class="c">✗</td><td>Conteúdo.</td></tr>
+    <tr class="total"><td>Total</td><td class="c">-</td><td>Linha de fechamento, em destaque.</td></tr>
+  </tbody>
+</table>
+
+<!-- ── caixa de destaque: resultado do item, ressalva, nota ───────── -->
+<div class="destaque">
+  <div class="rotulo-bloco">Resultado do item</div>
+  <p>Use para a conclusão de uma seção, uma ressalva metodológica ou uma
+  limitação declarada. Cabe uma por seção; mais que isso perde o efeito.</p>
+</div>
+
+<h1 id="s2">Segunda seção</h1>
+
+<!-- ── figura simples ─────────────────────────────────────────────── -->
+<figure>
+  <img src="IMG_EXEMPLO">
+  <figcaption>Legenda da figura, abaixo dela, numerada automaticamente.
+  Explique o que a figura mostra e por que ela está aqui.</figcaption>
+</figure>
+
+<!-- ── figuras lado a lado ────────────────────────────────────────── -->
+<figure>
+  <div class="lado-a-lado">
+    <div><img src="IMG_A"><div class="rotulo">(a) antes</div></div>
+    <div><img src="IMG_B"><div class="rotulo">(b) depois</div></div>
+  </div>
+  <figcaption>Legenda única para o par.</figcaption>
+</figure>
+
+<!-- ── código ─────────────────────────────────────────────────────── -->
+<pre>SELECT chave_acesso, SUM(valor_bruto)
+  FROM fis.ItemNota
+ GROUP BY chave_acesso;</pre>
+
+<!-- ── prompt transcrito ──────────────────────────────────────────── -->
+<pre class="prompt">Transcreva prompts literalmente, neste bloco, sem reescrever.</pre>
+
+<!-- ── lista numerada ─────────────────────────────────────────────── -->
+<ol>
+  <li><strong>Afirmação principal.</strong> Desenvolvimento em seguida.</li>
+  <li><strong>Outra afirmação.</strong> Desenvolvimento em seguida.</li>
+</ol>
+
+<!-- ══════════════ REFERÊNCIAS ══════════════
+     ABNT NBR 6023. Ordem alfabética, uma entrada por <p>. No texto, cite em
+     autor-data (NBR 10520): (PATTERSON; HENNESSY, 2021) ou Patterson e Hennessy (2021).
+     Documento on-line leva "Disponível em:" e "Acesso em:"; data estimada vai entre
+     colchetes, como [2026] ou [2024?]. Liste só o que o texto cita. -->
+<h1 id="referencias" class="sem-numero centro">Referências</h1>
+<div class="referencias">
+  <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
+  RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
+  Kaufmann, 2021.</p>
+  <p>SOBRENOME, Nome. Título do artigo. <strong>Nome do Periódico</strong>, v. 1, n. 1,
+  p. 1-10, 2020. DOI: 10.0000/exemplo.</p>
+  <p>ENTIDADE. <strong>Título da página</strong>. [S. l.], [2026]. Disponível em:
+  https://exemplo.org/pagina. Acesso em: 1 jan. 2026.</p>
+</div>
+
+<!-- ══════════════ ANEXOS ══════════════
+     Dentro de .anexos, as seções viram ANEXO A, ANEXO B… e as subseções A.1, A.2… -->
+<div class="anexos">
+
+  <h1 id="anexoA">Título do anexo</h1>
+
+  <h2>Primeira parte do anexo</h2>
+  <pre class="prompt">Conteúdo do anexo.</pre>
+
+</div>
+
+<!-- ── nota final: arquivos que acompanham, fontes de dados ───────── -->
+<p class="nota-final">Arquivos que acompanham este relatório:
+<span class="mono">arquivo.ext</span>. Fontes dos dados e ressalvas de origem.</p>

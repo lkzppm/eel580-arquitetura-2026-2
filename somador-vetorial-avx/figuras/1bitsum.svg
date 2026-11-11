@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Digital by H.Neemann -->
+<!-- created: Tue Sep 01 22:15:50 BRT 2026 -->
+
+<svg
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   width="88.35mm"
+   height="46.35mm"
+   viewBox="294 88 589 309">
+<g stroke-linecap="square">
+<path d="M 460,380 L 460,240 L 560,240" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 380,180 L 400,180 L 440,180 L 454,180" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 660,120 L 660,180 L 680,180 L 684,180" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 400,180 L 400,100 L 560,100" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 540,280 L 540,340 L 680,340 L 694,340" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 520,200 L 540,200 L 560,200" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 760,200 L 780,200" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 640,120 L 660,120 L 780,120" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 760,360 L 780,360" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 540,200 L 540,280 L 780,280" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 380,220 L 420,220 L 440,220 L 454,220" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 640,220 L 680,220 L 684,220" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 420,220 L 420,140 L 560,140" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<path d="M 380,380 L 460,380 L 680,380 L 694,380" stroke="#0000b2" stroke-width="4.0" fill="none"/>
+<g>
+<circle cx="400.0" cy="180.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="540.0" cy="200.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="660.0" cy="120.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="540.0" cy="280.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="420.0" cy="220.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="460.0" cy="380.0" r="4.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+</g>
+<g>
+<path d="M 349,165 L 379,165 L 379,195 L 349,195 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="364.0" cy="180.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="end" x="335.0" y="189.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">a</tspan></text>
+<circle cx="380.0" cy="180.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 349,205 L 379,205 L 379,235 L 349,235 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="364.0" cy="220.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="end" x="335.0" y="229.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">b</tspan></text>
+<circle cx="380.0" cy="220.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 470,230 L 450,230 C 460,214 460,186 450,170 L 470,170 C 490,170 510,180 520,200 C 510,220 490,230 470,230 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<path d="M 440,230 C 450,220 450,180 440,170" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="440.0" cy="180.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="440.0" cy="220.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="520.0" cy="200.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 349,365 L 379,365 L 379,395 L 349,395 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="364.0" cy="380.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="end" x="335.0" y="389.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">C<tspan style="font-size:80%;baseline-shift:sub;">in</tspan></tspan></text>
+<circle cx="380.0" cy="380.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 610,150 L 561,150 L 561,90 L 610,90 C 620,90 640,100 639,120 C 639,140 620,150 610,150 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="560.0" cy="100.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="560.0" cy="140.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="640.0" cy="120.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 610,250 L 561,250 L 561,190 L 610,190 C 620,190 640,200 639,220 C 639,240 620,250 610,250 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="560.0" cy="200.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="560.0" cy="240.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="640.0" cy="220.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<circle cx="796.0" cy="200.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<circle cx="796.0" cy="200.0" r="15.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="start" x="825.0" y="209.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">C<tspan style="font-size:80%;baseline-shift:sub;">out</tspan></tspan></text>
+<circle cx="780.0" cy="200.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+</g>
+<g>
+<circle cx="796.0" cy="120.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<circle cx="796.0" cy="120.0" r="15.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="start" x="825.0" y="129.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">g</tspan></text>
+<circle cx="780.0" cy="120.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+</g>
+<g>
+<path d="M 710,230 L 680,230 C 690,214 690,186 680,170 L 700,170 C 730,170 750,180 760,200 C 750,220 730,230 710,230 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="680.0" cy="180.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="680.0" cy="220.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="760.0" cy="200.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<path d="M 710,390 L 690,390 C 700,374 700,346 690,330 L 710,330 C 730,330 750,340 760,360 C 750,380 730,390 710,390 Z" stroke="#000000" stroke-width="4.0" fill="none"/>
+<path d="M 680,390 C 690,380 690,340 680,330" stroke="#000000" stroke-width="4.0" fill="none"/>
+<circle cx="680.0" cy="340.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="680.0" cy="380.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+<circle cx="760.0" cy="360.0" r="2.0" stroke="#b20000" stroke-width="4.0" fill="#b20000" />
+</g>
+<g>
+<circle cx="796.0" cy="280.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<circle cx="796.0" cy="280.0" r="15.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="start" x="825.0" y="289.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">p</tspan></text>
+<circle cx="780.0" cy="280.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+</g>
+<g>
+<circle cx="796.0" cy="360.0" r="9.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<circle cx="796.0" cy="360.0" r="15.0" stroke="#000000" stroke-width="4.0" fill="none" />
+<text text-anchor="start" x="825.0" y="369.0" fill="#000000" style="font-size:24px"><tspan style="font-style:italic;">s</tspan></text>
+<circle cx="780.0" cy="360.0" r="2.0" stroke="#0000b2" stroke-width="4.0" fill="#0000b2" />
+</g>
+<g>
+</g>
+</g>
+</svg>

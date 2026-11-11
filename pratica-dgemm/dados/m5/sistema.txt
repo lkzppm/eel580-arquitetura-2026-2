@@ -1,0 +1,18 @@
+plataforma: Apple MacBook Air M5 (informado pelo usuario), medido dentro da VM Linux do app Claude
+Linux claude 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:34:27 UTC  aarch64 aarch64 aarch64 GNU/Linux
+4
+Architecture:                            aarch64
+CPU op-mode(s):                          64-bit
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               Apple
+Model:                                   0
+Thread(s) per core:                      1
+Core(s) per cluster:                     4
+Socket(s):                               -
+Cluster(s):                              1
+Stepping:                                0x0
+MemTotal:        4000488 kB
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+numpy 2.2.6

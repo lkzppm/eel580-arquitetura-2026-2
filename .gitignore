@@ -1,0 +1,11 @@
+# binarios e artefatos de compilacao
+bin/
+*.o
+*.out
+*.ghw
+*.cf
+work/
+# lixo de sistema
+.DS_Store
+__pycache__/
+*.zip
