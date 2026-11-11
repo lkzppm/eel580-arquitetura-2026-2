@@ -777,9 +777,9 @@ thread a distância é menor: a versão com blocos do M5 faz 26,1 GFLOPS em
 
 <p>A primeira versão deste trabalho mediu o código do grupo no i5-10210U em 03/10/2026, nas
 dimensões 128, 256 e 512, com 5 repetições de 3 s cada e OpenMP com 4 threads. Os valores
-abaixo foram recalculados do arquivo <span class="mono">benchmark_resultados_final.csv</span>
-do repositório do grupo (SANTOS, 2026)
-e conferem com as tabelas daquela versão. O que muda é a interpretação, à luz das seções
+abaixo foram recalculados do arquivo <span class="mono">benchmark_resultados_final.csv</span>, guardado em
+<span class="mono">pratica-dgemm/dados/i5-original/</span> no repositório do grupo
+(MEDEIROS <em>et al.</em>, 2026), e conferem com as tabelas daquela versão. O que muda é a interpretação, à luz das seções
 anteriores.</p>
 
 <table>
@@ -932,6 +932,9 @@ aqui foram simuladas e do limite ainda não identificado em 1024 e 2048. </p>
   <p>INTEL. <strong>Intel Intrinsics Guide</strong>. [S. l.], [2026]. Disponível em:
   https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html. Acesso em:
   5 nov. 2026.</p>
+  <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
+  relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026.
+  Disponível em: https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 11 nov. 2026.</p>
   <p>NETLIB. <strong>dgemm.f</strong>: reference BLAS level 3 routine. [S. l.], [2026].
   Disponível em: https://www.netlib.org/blas/dgemm.f. Acesso em: 5 nov. 2026.</p>
   <p>OPENBLAS. <strong>OpenBLAS</strong>: an optimized BLAS library based on GotoBLAS2
@@ -943,9 +946,6 @@ aqui foram simuladas e do limite ainda não identificado em 1024 e 2048. </p>
   <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
   RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
   Kaufmann, 2021.</p>
-  <p>SANTOS, Ezequiel de Jesus. <strong>DGEMM-AqrquiComp</strong>: benchmark DGEMM do
-  grupo. [S. l.]: GitHub, 2026. Disponível em: https://github.com/Ezequielsj/DGEMM-AqrquiComp.
-  Acesso em: 5 nov. 2026.</p>
   <p>UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. Escola Politécnica. <strong>Arquitetura de
   Computadores (EEL580)</strong>: atividade prática DGEMM. Rio de Janeiro, 2026.
   Enunciado.</p>
@@ -1040,7 +1040,9 @@ python3 figuras_didaticas.py                # refaz os diagramas</pre>
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório: <span class="mono">codigo/</span>
+<p class="nota-final">Arquivos que acompanham este relatório, também disponíveis na pasta
+<span class="mono">pratica-dgemm/</span> do repositório do grupo (MEDEIROS <em>et al.</em>, 2026):
+<span class="mono">codigo/</span>
 (<span class="mono">dgemm.c</span>, <span class="mono">peak.c</span>,
 <span class="mono">dgemm_python.py</span>, <span class="mono">build.mk</span>,
 <span class="mono">experimentos.sh</span>, <span class="mono">rodar_tudo.sh</span>,
