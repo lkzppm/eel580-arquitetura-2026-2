@@ -599,9 +599,10 @@ novo atravessa o datapath.</p>
 
 <p>Mudanças no desenho de um circuito com 681 fios podem criar ou desfazer ligações sem que
 se perceba. Para descartar isso, o netlist do circuito foi extraído antes e depois das
-mudanças (seção 5.4) e comparado. As 98 redes originais continuam com os mesmos pinos;
-seis delas ganharam apenas a saída de depuração correspondente, e surgiram duas redes novas,
-as de <span class="mono">Carry</span> e <span class="mono">Overflow</span>.</p>
+mudanças (seção 5.4) e comparado. Das 98 redes originais, 92 continuam com exatamente os
+mesmos pinos e seis ganharam apenas a saída de depuração correspondente; nenhuma perdeu
+ligação. Surgiram duas redes novas, as de <span class="mono">Carry</span> e
+<span class="mono">Overflow</span>.</p>
 
 <figure>
   <img src="IMG_DBGALU" style="width:75%">
@@ -872,8 +873,8 @@ para um.</p>
 <p>Programas da pasta <span class="mono">programas/</span> e o
 <span class="mono">program.hex</span> de regressão. Nos testes, cada um recebe no fim a
 instrução <span class="mono">jal x0, 0</span>, que mantém a CPU parada no mesmo endereço.
-Os valores finais foram calculados pelo modelo de referência e conferidos no Digital e no
-Icarus.</p>
+Os valores finais (Tabela 15) foram calculados pelo modelo de referência e conferidos no
+Digital e no Icarus.</p>
 
 <table>
   <caption>Programas por família de instruções, com o assembly e o estado final esperado.</caption>
@@ -903,8 +904,8 @@ Icarus.</p>
 <p>Os 35 casos do <span class="mono">CPU_RISCV.dig</span>, na ordem em que o Digital os
 executa. Os prefixos indicam o grupo: <span class="mono">g_</span> programas do grupo,
 <span class="mono">h_</span> hazards e bordas, <span class="mono">p_</span> pausa,
-<span class="mono">r_</span> reset, <span class="mono">d_</span> sinais de depuração. Todos
-passaram em 12/11/2026.</p>
+<span class="mono">r_</span> reset, <span class="mono">d_</span> sinais de depuração. A Tabela 16
+descreve o que cada um exercita. Todos passaram em 12/11/2026.</p>
 
 <table>
   <caption>Casos de hazard, borda, pausa e reset, com o ponto que cada um exercita.</caption>
