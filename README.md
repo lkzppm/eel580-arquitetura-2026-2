@@ -7,6 +7,7 @@ Cada trabalho fica em uma pasta própria, com o relatório (fonte HTML e PDF), o
 |---|---|---|---|
 | [`somador-vetorial-avx/`](somador-vetorial-avx/) | Somador vetorial (AVX) | 10/09/2026 | circuitos Digital (`.dig`), VHDL + testbench, saídas dos testes, figuras e relatório |
 | [`pratica-dgemm/`](pratica-dgemm/) | Prática DGEMM (Going Faster) | 03/12/2026 | `codigo/` (C, Python, scripts), `dados/` (Xeon, M5, i5), `figuras/` e relatório |
+| [`cpu-riscv-pipeline/`](cpu-riscv-pipeline/) | CPU RISC-V RV32I com pipeline de 5 estágios | 15/12/2026 | `cpu/` (circuito Digital com 34 testes embutidos, 23 módulos Verilog, programas), `verificacao/` (netlist do `.dig` no Icarus contra modelo de referência), `figuras/` e relatório |
 | [`templates/`](templates/) | Padrão de relatórios | | norma (`PADRAO-RELATORIOS.md`), modelo HTML e script que gera o PDF |
 
 ## Como reproduzir
@@ -27,6 +28,17 @@ cd pratica-dgemm/codigo
 bash rodar_tudo.sh       # 30 a 60 min; grava em dados/<hostname>-<data>/ e gera um .tar.gz
 python3 graficos.py      # regenera figuras/ e dados/numeros.json a partir de dados/xeon, m5 e i5
 ```
+
+**CPU RISC-V:** ver `cpu-riscv-pipeline/cpu/README.md`. Em resumo:
+
+```sh
+cd cpu-riscv-pipeline/cpu
+python3 configurar.py                                 # caminho absoluto do program.hex
+DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh    # 34 testes da CPU + 1 da ALU
+cd ../verificacao && ./rodar.sh                       # verificação independente no Icarus (~30 s)
+```
+
+O histórico de desenvolvimento original (repositório da Kelly) foi importado com `git subtree` e continua no log.
 
 **Relatórios:** a fonte de cada um é `relatorio.html`. Para gerar o PDF no padrão:
 

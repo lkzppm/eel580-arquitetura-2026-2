@@ -1,0 +1,885 @@
+<script type="application/json" id="config">
+{
+  "universidade": "Universidade Federal do Rio de Janeiro",
+  "unidade": "Escola Politécnica",
+  "curso": "Engenharia de Computação e Informação",
+  "aluno": "Lucas Pereira Pacheco de Medeiros",
+  "dre": "126436084",
+  "arquivoAutor": "Lucas-Pacheco",
+  "autores": [
+    {"nome": "Ezequiel de Jesus Santos", "dre": "121056350"},
+    {"nome": "Kelly Pinheiro Soares", "dre": "125170716"},
+    {"nome": "Lucas Pereira Pacheco de Medeiros", "dre": "126436084"},
+    {"nome": "Luiza Teixeira Barcellos Rosauro de Almeida", "dre": "126423803"}
+  ],
+
+  "codigo": "EEL580",
+  "disciplina": "Arquitetura de Computadores",
+  "turma": "9679",
+  "periodo": "2026/2",
+  "professor": "Diego Leonel Cadette Dutra",
+
+  "titulo": "CPU RISC-V RV32I com Pipeline de Cinco Estágios",
+  "subtitulo": "Projeto da disciplina",
+  "tituloCurto": "CPU RISC-V Pipeline",
+  "arquivoTitulo": "CPU-RISC-V-Pipeline",
+  "tipoTrabalho": "Relatório",
+
+  "local": "Rio de Janeiro",
+  "ano": "2026",
+
+  "imagens": {
+    "IMG_BLOCOS": "figuras/diagrama-blocos.svg",
+    "IMG_CIRCUITO": "figuras/cpu-completa.svg",
+    "IMG_ESTIF": "figuras/digital-estagio-if.png",
+    "IMG_ESTID": "figuras/digital-estagio-id.png",
+    "IMG_ESTEX": "figuras/digital-estagio-ex.png",
+    "IMG_ESTMW": "figuras/digital-estagio-mem-wb.png",
+    "IMG_REGPIPE": "figuras/digital-registradores-pipeline.png",
+    "IMG_CARGAIM": "figuras/digital-carga-im.png",
+    "IMG_CARGADM": "figuras/digital-carga-dm.png",
+    "IMG_REGRESS": "figuras/digital-regressao-registradores.png",
+    "IMG_PIPE": "figuras/pipeline-hazards.svg"
+  }
+}
+</script>
+
+<style>caption, th, td { hyphens: manual; } td.mono, td .mono { font-size: 9pt; }</style>
+
+<nav class="sumario">
+  <h1 class="sem-numero">Sumário</h1>
+  <ul>
+    <li><a href="#s1"><span>1. INTRODUÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s1-1"><span>1.1 Escopo e requisitos</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s1-2"><span>1.2 Premissas adotadas e limitações</span><span class="pontos"></span></a></li>
+    <li><a href="#s2"><span>2. FUNDAMENTOS</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s2-1"><span>2.1 Subconjunto RV32I implementado</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s2-2"><span>2.2 Pipeline de cinco estágios e hazards</span><span class="pontos"></span></a></li>
+    <li><a href="#s3"><span>3. DECISÕES DE PROJETO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-1"><span>3.1 Relação com a Figura 4.66 do livro-texto</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-2"><span>3.2 Memórias separadas e carga assíncrona</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-3"><span>3.3 Pausa global e reset</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-4"><span>3.4 Encaminhamento e bypass no banco de registradores</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-5"><span>3.5 Detecção de load-use</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-6"><span>3.6 Desvios e saltos resolvidos em EX</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-7"><span>3.7 Observabilidade</span><span class="pontos"></span></a></li>
+    <li><a href="#s4"><span>4. PROJETO DO CIRCUITO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-1"><span>4.1 Organização geral</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-2"><span>4.2 Busca (IF)</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-3"><span>4.3 Decodificação (ID)</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-4"><span>4.4 Execução (EX)</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-5"><span>4.5 Memória (MEM) e escrita (WB)</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-6"><span>4.6 Registradores de pipeline</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-7"><span>4.7 Organização dos arquivos no Digital</span><span class="pontos"></span></a></li>
+    <li><a href="#s5"><span>5. VERIFICAÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-1"><span>5.1 Estratégia em três níveis</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-2"><span>5.2 Testes de módulo</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-3"><span>5.3 Testes embutidos no Digital</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-4"><span>5.4 Verificação independente com modelo de referência</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-5"><span>5.5 Pausa e carga assíncrona</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-6"><span>5.6 Poder de detecção dos testes</span><span class="pontos"></span></a></li>
+    <li><a href="#s6"><span>6. RESULTADOS</span><span class="pontos"></span></a></li>
+    <li><a href="#s7"><span>7. CONCLUSÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#referencias"><span>REFERÊNCIAS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoA"><span>ANEXO A. PROGRAMAS DE TESTE DO GRUPO</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoB"><span>ANEXO B. CASOS DE TESTE EMBUTIDOS NO DIGITAL</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoC"><span>ANEXO C. COMO REPRODUZIR</span><span class="pontos"></span></a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════ 1 ═══════════════════════════════ -->
+<h1 id="s1" class="sem-quebra">Introdução</h1>
+
+<p>Este relatório descreve o projeto e a implementação de uma unidade central de
+processamento de 32 bits que executa um subconjunto do conjunto de instruções RISC-V RV32I
+(RISC-V INTERNATIONAL, 2025). A microarquitetura é um pipeline de cinco estágios (busca,
+decodificação, execução, acesso à memória e escrita), montado no simulador Digital
+(DIGITAL, 2024) a partir de 23 módulos em Verilog simulados pelo Icarus Verilog (ICARUS
+VERILOG, 2023). A referência de organização é a Figura 4.66 de Patterson e Hennessy (2021),
+como pede o enunciado (UNIVERSIDADE FEDERAL DO RIO DE JANEIRO, 2026).</p>
+
+<p>A CPU executa programas com dependências de dados e mudanças de fluxo sem que seja
+preciso inserir NOPs: o hardware encaminha resultados entre estágios, para a busca por um
+ciclo quando uma instrução usa o valor de um <span class="mono">lw</span> imediatamente
+anterior e descarta as instruções buscadas no caminho errado de um desvio. Os arquivos do
+projeto estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026), na pasta
+<span class="mono">cpu-riscv-pipeline/</span>.</p>
+
+<h2 id="s1-1">Escopo e requisitos</h2>
+
+<p>A Tabela 1 resume os requisitos do enunciado. A seção 6 retoma a mesma lista e indica,
+para cada item, onde ele foi atendido e qual teste o comprova.</p>
+
+<table>
+  <caption>Requisitos do enunciado, na ordem em que aparecem, para servir de lista de
+  conferência ao longo do relatório.</caption>
+  <thead><tr><th style="width:6%" class="c">#</th><th>Requisito</th></tr></thead>
+  <tbody>
+    <tr><td class="c">R1</td><td>CPU RISC-V de 32 bits (RV32I) com pipeline de ao menos cinco estágios, tendo a Figura 4.66 do livro-texto como referência</td></tr>
+    <tr><td class="c">R2</td><td>Implementação com blocos VHDL/Verilog no simulador Digital; uso de blocos combinacionais de múltiplos bits do Digital desaconselhado, em especial os de ALU</td></tr>
+    <tr><td class="c">R3</td><td>Memórias de instruções e de dados distintas, cada uma entregando uma palavra por ciclo</td></tr>
+    <tr><td class="c">R4</td><td>Memórias com carga de dados assíncrona</td></tr>
+    <tr><td class="c">R5</td><td>CPU sem operar durante a carga, mantendo o estado interno</td></tr>
+    <tr><td class="c">R6</td><td>Sinal de reset</td></tr>
+    <tr><td class="c">R7</td><td>Somente o pipeline de inteiros, sem modo supervisor, com as 21 instruções listadas</td></tr>
+    <tr><td class="c">R8</td><td>Módulos projetados para que seus estados internos possam ser aferidos</td></tr>
+    <tr><td class="c">R9</td><td>Relatório descritivo com as premissas adotadas e o projeto do circuito</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s1-2">Premissas adotadas e limitações</h2>
+
+<p>Nenhum requisito foi substituído. As premissas abaixo preenchem pontos que o enunciado
+deixa em aberto e valem para o restante do texto:</p>
+
+<ol>
+  <li><strong>Memórias em Verilog.</strong> O enunciado permite usar a ROM e a RAM do
+  Digital; o grupo preferiu escrever as duas memórias em Verilog para controlar a interface
+  de carga. Cada uma tem 256 palavras de 32 bits, endereçadas pelos bits
+  <span class="mono">[9:2]</span> do endereço em bytes. Acessos fora de 0 a 1023 dão a
+  volta, sem erro.</li>
+  <li><strong>Pausa comandada por Enable.</strong> A CPU não detecta sozinha que uma carga
+  começou: quem opera a simulação coloca <span class="mono">Enable = 0</span>, carrega as
+  palavras e volta <span class="mono">Enable = 1</span>. As memórias só aceitam escrita
+  externa com <span class="mono">Enable = 0</span>; com a CPU rodando, o pulso de carga é
+  ignorado.</li>
+  <li><strong>Reset limpa a memória de dados.</strong> O reset zera PC, registradores de
+  pipeline, banco de registradores e memória de dados, e preserva a memória de instruções.
+  Dados carregados antes de um reset são perdidos.</li>
+  <li><strong>Desvios decididos em EX.</strong> A Figura 4.66 representa a versão do livro em
+  que a decisão do desvio sobe para ID. Aqui ela fica em EX, com custo de dois ciclos por
+  desvio tomado (seção 3.6).</li>
+  <li><strong>Carga assíncrona de simulação.</strong> A escrita externa é disparada pela
+  borda de subida de <span class="mono">LoadWrite</span>, independente do clock. É um
+  mecanismo para o Digital e para o Icarus, não um circuito pensado para síntese.</li>
+  <li><strong>Programa inicial por caminho absoluto.</strong> O Digital compila os módulos
+  numa pasta temporária, então o <span class="mono">$readmemh</span> da memória de
+  instruções precisa de caminho absoluto. O script <span class="mono">configurar.py</span>
+  grava esse caminho. Os testes embutidos não dependem dele, porque carregam o programa pela
+  interface de carga.</li>
+</ol>
+
+<div class="destaque">
+  <div class="rotulo-bloco">Limitação declarada</div>
+  <p>O requisito R8 é atendido em parte. O circuito exporta 25 saídas de depuração e duas
+  sondas (seção 3.7), mas a ALU não exporta carry nem overflow, e os sinais de forwarding,
+  stall e flush não têm saída dedicada no circuito principal. Eles foram medidos na
+  verificação independente (seção 5.4) e podem ser vistos no Digital com sondas.</p>
+</div>
+
+<!-- ═══════════════════════════════ 2 ═══════════════════════════════ -->
+<h1 id="s2">Fundamentos</h1>
+
+<h2 id="s2-1">Subconjunto RV32I implementado</h2>
+
+<p>O RV32I tem 32 registradores inteiros de 32 bits, com <span class="mono">x0</span> fixo
+em zero, e instruções de 32 bits em seis formatos (RISC-V INTERNATIONAL, 2025). Os campos
+<span class="mono">opcode</span>, <span class="mono">rd</span>,
+<span class="mono">funct3</span>, <span class="mono">rs1</span>,
+<span class="mono">rs2</span> e <span class="mono">funct7</span> ocupam sempre as mesmas
+posições, o que permite ler o banco de registradores antes de saber qual é a instrução. O
+imediato muda de lugar conforme o formato, e por isso o gerador de imediatos depende do
+opcode. A Tabela 2 mostra como as 21 instruções do enunciado se distribuem pelos formatos.</p>
+
+<table>
+  <caption>As 21 instruções por formato, com o opcode que o decodificador usa para
+  separá-las.</caption>
+  <thead><tr><th style="width:12%">Formato</th><th style="width:18%">Opcode</th><th>Instruções</th></tr></thead>
+  <tbody>
+    <tr><td>R</td><td class="mono">0110011</td><td><span class="mono">add, sub, and, or, xor, sll, srl</span></td></tr>
+    <tr><td>I</td><td class="mono">0010011</td><td><span class="mono">addi, andi, ori, xori, slli, srli</span></td></tr>
+    <tr><td>I</td><td class="mono">0000011</td><td><span class="mono">lw</span></td></tr>
+    <tr><td>I</td><td class="mono">1100111</td><td><span class="mono">jalr</span></td></tr>
+    <tr><td>S</td><td class="mono">0100011</td><td><span class="mono">sw</span></td></tr>
+    <tr><td>B</td><td class="mono">1100011</td><td><span class="mono">beq, bne</span></td></tr>
+    <tr><td>U</td><td class="mono">0110111 · 0010111</td><td><span class="mono">lui · auipc</span></td></tr>
+    <tr><td>J</td><td class="mono">1101111</td><td><span class="mono">jal</span></td></tr>
+  </tbody>
+</table>
+
+<h2 id="s2-2">Pipeline de cinco estágios e hazards</h2>
+
+<p>No pipeline, cada instrução passa por cinco estágios, um por ciclo, e até cinco
+instruções ocupam o datapath ao mesmo tempo. Os registradores IF/ID, ID/EX, EX/MEM e
+MEM/WB guardam, entre um estágio e o seguinte, os dados e os sinais de controle de que a
+instrução ainda vai precisar (PATTERSON; HENNESSY, 2021, seção 4.6).</p>
+
+<p>A sobreposição cria três situações que o hardware precisa tratar:</p>
+
+<ol>
+  <li><strong>Dependência de dados (RAW).</strong> Uma instrução lê um registrador que a
+  anterior ainda não escreveu. Na maioria dos casos o valor já existe em EX/MEM ou MEM/WB e
+  pode ser encaminhado para a entrada da ALU (forwarding).</li>
+  <li><strong>Load-use.</strong> Se a instrução anterior é um <span class="mono">lw</span>,
+  o dado só sai da memória no fim do estágio MEM, tarde demais para a instrução seguinte
+  em EX. É preciso parar a busca por um ciclo (stall) e inserir uma bolha.</li>
+  <li><strong>Hazard de controle.</strong> Quando um desvio é tomado, as instruções buscadas
+  depois dele estão no caminho errado e precisam ser descartadas (flush) antes de alterar o
+  estado arquitetural (PATTERSON; HENNESSY, 2021, seção 4.9).</li>
+</ol>
+
+<!-- ═══════════════════════════════ 3 ═══════════════════════════════ -->
+<h1 id="s3">Decisões de projeto</h1>
+
+<h2 id="s3-1">Relação com a Figura 4.66 do livro-texto</h2>
+
+<p>A Figura 4.66 é o datapath final do capítulo 4, com forwarding, unidade de detecção de
+hazards e flush. A própria legenda avisa que ela é estilizada e omite o multiplexador
+<span class="mono">ALUSrc</span> e os controles de outros multiplexadores (PATTERSON;
+HENNESSY, 2021, p. 333). A Tabela 3 resume onde o projeto segue a figura e onde se afasta
+dela.</p>
+
+<table>
+  <caption>Comparação com a Figura 4.66. As diferenças vêm de instruções que a figura não
+  cobre (saltos, <span class="mono">lui</span>, <span class="mono">auipc</span>) e dos
+  requisitos de carga e pausa, que não existem no livro.</caption>
+  <thead><tr><th style="width:24%">Aspecto</th><th style="width:36%">Figura 4.66</th><th>Este projeto</th></tr></thead>
+  <tbody>
+    <tr><td>Estágios e registradores de pipeline</td><td>IF, ID, EX, MEM, WB; quatro registradores</td><td>Igual</td></tr>
+    <tr><td>Forwarding</td><td>EX/MEM e MEM/WB para as duas entradas da ALU</td><td>Igual, e o operando B encaminhado também vai para o dado do <span class="mono">sw</span> e para o comparador de desvio</td></tr>
+    <tr><td>Leitura e escrita no mesmo ciclo</td><td>Escrita na primeira metade do ciclo, leitura na segunda</td><td>Bypass combinacional WB → ID dentro do banco de registradores</td></tr>
+    <tr><td>Load-use</td><td>Unidade de hazard congela PC e IF/ID e zera o controle</td><td>Igual, considerando só os registradores que a instrução realmente lê</td></tr>
+    <tr><td>Decisão de desvio</td><td>Em ID, com comparador próprio</td><td>Em EX, com operandos já encaminhados; penalidade de dois ciclos</td></tr>
+    <tr><td>Saltos e constantes</td><td>Não mostrados</td><td><span class="mono">jal</span> e <span class="mono">jalr</span> escrevem PC + 4; <span class="mono">auipc</span> usa o PC na entrada A da ALU; <span class="mono">lui</span> passa o imediato</td></tr>
+    <tr><td>Carga, pausa e depuração</td><td>Não existem</td><td><span class="mono">Enable</span> global, interfaces de carga por memória e saídas de depuração</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-2">Memórias separadas e carga assíncrona</h2>
+
+<p>A memória de instruções (<span class="mono">InstructionMemory_32</span>) e a de dados
+(<span class="mono">DataMemory_32</span>) são módulos independentes, cada um com leitura
+combinacional de uma palavra por ciclo. A memória de dados escreve na borda de subida do
+clock quando <span class="mono">MemWrite = 1</span> e só entrega dado quando
+<span class="mono">MemRead = 1</span>.</p>
+
+<p>Cada memória tem uma interface de carga própria, com três entradas e uma saída de
+depuração (Tabela 4). A escrita externa acontece na borda de subida de
+<span class="mono">LoadWrite</span>, sem pulso de clock, e só com a CPU pausada.</p>
+
+<table>
+  <caption>Interface de carga assíncrona. Os nomes no circuito levam o sufixo
+  <span class="mono">_IM</span> ou <span class="mono">_DM</span>; dentro dos módulos, as
+  portas não têm sufixo.</caption>
+  <thead><tr><th style="width:34%">Sinal</th><th class="c" style="width:12%">Bits</th><th>Função</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">LoadWrite_IM, LoadWrite_DM</td><td class="c">1</td><td>Borda de subida grava a palavra</td></tr>
+    <tr><td class="mono">LoadAddress_IM, LoadAddress_DM</td><td class="c">32</td><td>Endereço em bytes; usa os bits [9:2]</td></tr>
+    <tr><td class="mono">LoadData_IM, LoadData_DM</td><td class="c">32</td><td>Palavra a gravar</td></tr>
+    <tr><td class="mono">DebugLoadData</td><td class="c">32</td><td>Conteúdo atual do endereço de carga, ligado a uma sonda</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s3-3">Pausa global e reset</h2>
+
+<p>O sinal <span class="mono">Enable</span> chega ao PC, aos quatro registradores de
+pipeline, ao banco de registradores e às duas memórias. Com
+<span class="mono">Enable = 0</span>, nenhum desses elementos muda de estado, mesmo com
+pulsos de clock: o PC não avança, os registradores de pipeline não capturam, o banco não
+escreve, a memória de dados não executa <span class="mono">sw</span> e o bypass WB → ID
+fica desligado. Ao voltar para <span class="mono">Enable = 1</span>, a execução continua de
+onde parou, com as instruções em voo preservadas.</p>
+
+<p>O <span class="mono">Reset</span> é assíncrono e tem prioridade sobre
+<span class="mono">Enable</span>. Ele leva o PC a zero e esvazia o pipeline; por isso deve
+ficar em zero durante a carga.</p>
+
+<h2 id="s3-4">Encaminhamento e bypass no banco de registradores</h2>
+
+<p>A <span class="mono">ForwardingUnit_32</span> compara os registradores-fonte da instrução
+em EX (<span class="mono">rs1</span> e <span class="mono">rs2</span> guardados em ID/EX) com
+o destino das instruções em MEM e WB. A instrução em EX/MEM tem prioridade, porque é a mais
+recente; uma escrita em <span class="mono">x0</span> nunca é encaminhada. O valor de
+EX/MEM só é usado se a instrução não for um <span class="mono">lw</span>
+(<span class="mono">MemToReg = 0</span>), já que nesse ponto o dado da memória ainda não
+existe. O valor de MEM/WB é a saída do <span class="mono">WriteBackMux_32</span>, que já
+escolheu entre resultado da ALU, dado lido e PC + 4.</p>
+
+<p>Falta um caso: uma instrução em ID que lê o registrador que está sendo escrito em WB no
+mesmo ciclo. Em vez de dividir o ciclo em duas metades, como o livro faz, o
+<span class="mono">RegisterFile_32</span> devolve diretamente o dado de escrita quando
+<span class="mono">rd</span> coincide com <span class="mono">rs1</span> ou
+<span class="mono">rs2</span> (bypass WB → ID). Com os três caminhos, qualquer dependência
+entre instruções vizinhas é resolvida sem espera, exceto o load-use.</p>
+
+<h2 id="s3-5">Detecção de load-use</h2>
+
+<p>A <span class="mono">HazardDetectionUnit_32</span> olha a instrução em ID/EX e a que está
+em IF/ID. Se a primeira é um <span class="mono">lw</span> com destino diferente de
+<span class="mono">x0</span> e a segunda lê esse registrador, a unidade baixa
+<span class="mono">PCWrite</span> e <span class="mono">IF_ID_Write</span>, o que congela a
+busca por um ciclo, e liga o flush de ID/EX, que transforma em bolha o que entraria em EX.
+No ciclo seguinte o <span class="mono">lw</span> está em WB e o dado chega à ALU pelo
+caminho MEM/WB.</p>
+
+<p>O decodificador informa se a instrução usa <span class="mono">rs1</span> e
+<span class="mono">rs2</span> (<span class="mono">UsesRs1</span>,
+<span class="mono">UsesRs2</span>). Assim, um <span class="mono">lui</span> ou um
+<span class="mono">jal</span> depois de um <span class="mono">lw</span> não param o pipeline
+só porque os bits que seriam <span class="mono">rs1</span> coincidem com o destino do
+load.</p>
+
+<h2 id="s3-6">Desvios e saltos resolvidos em EX</h2>
+
+<p>A <span class="mono">BranchJumpUnit_32</span> fica em EX e recebe os operandos já
+encaminhados. Para <span class="mono">beq</span> e <span class="mono">bne</span>, compara os
+dois registradores e calcula PC + imediato; para <span class="mono">jal</span>, o desvio é
+sempre tomado; para <span class="mono">jalr</span>, o destino é
+<span class="mono">(rs1 + imediato)</span> com o bit 0 zerado. Quando o desvio é tomado,
+<span class="mono">TakeBranch</span> seleciona o destino no
+<span class="mono">NextPCMux_32</span> e faz o flush de IF/ID e de ID/EX.</p>
+
+<p>A previsão implícita é "não tomado": a busca segue em PC + 4 até a decisão. Cada desvio
+tomado custa dois ciclos. O livro mostra como reduzir esse custo para um ciclo levando a
+decisão para ID, ao preço de mais forwarding e de uma nova espera quando o desvio depende
+de uma instrução logo anterior (PATTERSON; HENNESSY, 2021, p. 326-327). O grupo manteve a
+decisão em EX porque ela reaproveita o forwarding que já existe e dispensa uma segunda
+unidade de hazard.</p>
+
+<p>Como <span class="mono">jal</span> e <span class="mono">jalr</span> sempre limpam as duas
+instruções seguintes, a primeira instrução do destino só chega a ID quando o salto já está
+em WB. O link PC + 4 chega a ela pelo bypass WB → ID, e por isso não é preciso encaminhar
+PC + 4 a partir de EX/MEM.</p>
+
+<h2 id="s3-7">Observabilidade</h2>
+
+<p>O circuito exporta 25 saídas e duas sondas, agrupadas na Tabela 5. Elas cobrem o
+caminho de uma instrução do PC até a escrita e quatro registradores arquiteturais.</p>
+
+<table>
+  <caption>Saídas de depuração do circuito principal, por estágio. É por elas que o
+  operador acompanha a execução e que os testes embutidos conferem o resultado.</caption>
+  <thead><tr><th style="width:16%">Estágio</th><th>Saídas</th></tr></thead>
+  <tbody>
+    <tr><td>IF</td><td class="mono">PC, PCPlus4, Instruction, sonda DebugLoadData (IM)</td></tr>
+    <tr><td>ID</td><td class="mono">IF_ID_PC, IF_ID_Instruction, ID_opcode, ID_rd, ID_rs1, ID_rs2, ID_funct3, ID_funct7, ID_Immediate, RF_ReadData1, RF_ReadData2</td></tr>
+    <tr><td>EX</td><td class="mono">DebugALU_A, ID_ALUControl, Result, Zero</td></tr>
+    <tr><td>MEM</td><td class="mono">MEM_ALUResult, ReadData, sonda DebugLoadData (DM)</td></tr>
+    <tr><td>WB</td><td class="mono">WB_ALUResult</td></tr>
+    <tr><td>Banco</td><td class="mono">DebugX1, DebugX2, DebugX3, DebugX4</td></tr>
+  </tbody>
+</table>
+
+<p>Ficam sem saída dedicada os seletores de forwarding, <span class="mono">PCWrite</span> e
+<span class="mono">TakeBranch</span>, além de carry e overflow, que a ALU não calcula em
+separado. A saída <span class="mono">ID_ALUControl</span> mostra o código de operação
+gerado em EX, apesar do prefixo.</p>
+
+<!-- ═══════════════════════════════ 4 ═══════════════════════════════ -->
+<h1 id="s4">Projeto do circuito</h1>
+
+<h2 id="s4-1">Organização geral</h2>
+
+<p>A Figura 1 agrupa os 23 módulos pelo estágio em que atuam e mostra as ligações de
+controle de hazard. Ela foi desenhada a partir do netlist extraído do próprio
+<span class="mono">CPU_RISCV.dig</span> (seção 5.4), para que cada seta corresponda a um fio
+real do circuito.</p>
+
+<figure>
+  <img src="IMG_BLOCOS">
+  <figcaption>Módulos por estágio e caminhos de controle de hazard. Esta é a leitura
+  recomendada do circuito: no Digital, os mesmos blocos estão num plano único (Figura 2),
+  onde as ligações são difíceis de seguir.</figcaption>
+</figure>
+
+<figure>
+  <img src="IMG_CIRCUITO">
+  <figcaption>Circuito completo exportado pelo Digital em SVG. Mostra que todo o datapath é
+  composto de componentes externos Verilog, três portas OU e as entradas e saídas de
+  depuração, sem blocos aritméticos do Digital.</figcaption>
+</figure>
+
+<p>A Tabela 6 lista os módulos com o estágio e o tamanho de cada um. Fora deles, o circuito
+principal tem apenas três portas OU de 1 bit, que combinam o flush de desvio com os sinais
+da unidade de hazard.</p>
+
+<table>
+  <caption>Módulos Verilog e linhas de código. A divisão em blocos pequenos, de uma função
+  cada, é o que permite testá-los e trocá-los isoladamente.</caption>
+  <thead><tr><th style="width:12%">Estágio</th><th style="width:34%">Módulo</th><th class="c" style="width:10%">Linhas</th><th>Função</th></tr></thead>
+  <tbody>
+    <tr><td>IF</td><td class="mono">ProgramCounter_32</td><td class="c">20</td><td>Registrador do PC, com PCWrite, Enable e reset</td></tr>
+    <tr><td>IF</td><td class="mono">PC_Adder_32</td><td class="c">9</td><td>PC + 4</td></tr>
+    <tr><td>IF</td><td class="mono">NextPCMux_32</td><td class="c">11</td><td>Escolhe entre PC + 4 e o destino do desvio</td></tr>
+    <tr><td>IF</td><td class="mono">InstructionMemory_32</td><td class="c">43</td><td>256 palavras, leitura combinacional e carga externa</td></tr>
+    <tr><td>IF/ID</td><td class="mono">IF_ID_Register</td><td class="c">35</td><td>PC e instrução; escrita controlada e flush</td></tr>
+    <tr><td>ID</td><td class="mono">InstructionDecoder_32</td><td class="c">40</td><td>Campos da instrução, UsesRs1 e UsesRs2</td></tr>
+    <tr><td>ID</td><td class="mono">ImmediateGenerator_32</td><td class="c">57</td><td>Imediatos I, S, B, U e J com extensão de sinal</td></tr>
+    <tr><td>ID</td><td class="mono">ControlUnit_32</td><td class="c">87</td><td>Sinais de controle a partir do opcode</td></tr>
+    <tr><td>ID</td><td class="mono">RegisterFile_32</td><td class="c">59</td><td>32 × 32 bits, x0 fixo, bypass WB → ID, DebugX1 a X4</td></tr>
+    <tr><td>ID</td><td class="mono">HazardDetectionUnit_32</td><td class="c">36</td><td>Stall de load-use</td></tr>
+    <tr><td>ID/EX</td><td class="mono">ID_EX_Register</td><td class="c">152</td><td>Operandos, imediato, registradores e controle</td></tr>
+    <tr><td>EX</td><td class="mono">ForwardingUnit_32</td><td class="c">45</td><td>Seletores ForwardA e ForwardB</td></tr>
+    <tr><td>EX</td><td class="mono">ForwardAMux_32, ForwardBMux_32</td><td class="c">17 + 17</td><td>Operando original, de EX/MEM ou de MEM/WB</td></tr>
+    <tr><td>EX</td><td class="mono">ALUInputAMux_32</td><td class="c">13</td><td>PC na entrada A para <span class="mono">auipc</span></td></tr>
+    <tr><td>EX</td><td class="mono">ALUSrcMux_32</td><td class="c">11</td><td>Registrador ou imediato na entrada B</td></tr>
+    <tr><td>EX</td><td class="mono">ALUControl_32</td><td class="c">47</td><td>Código da operação a partir de ALUOp, opcode e funct</td></tr>
+    <tr><td>EX</td><td class="mono">ALU_32</td><td class="c">26</td><td>Oito operações e flag Zero</td></tr>
+    <tr><td>EX</td><td class="mono">BranchJumpUnit_32</td><td class="c">51</td><td>Decisão e destino de desvios e saltos</td></tr>
+    <tr><td>EX/MEM</td><td class="mono">EX_MEM_Register</td><td class="c">96</td><td>Resultado, dado do sw, rd e controle</td></tr>
+    <tr><td>MEM</td><td class="mono">DataMemory_32</td><td class="c">51</td><td>256 palavras, escrita síncrona e carga externa</td></tr>
+    <tr><td>MEM/WB</td><td class="mono">MEM_WB_Register</td><td class="c">77</td><td>Resultado, dado lido, PC, rd e controle</td></tr>
+    <tr><td>WB</td><td class="mono">WriteBackMux_32</td><td class="c">18</td><td>ALU, memória ou PC + 4</td></tr>
+    <tr class="total"><td colspan="2">Total (23 arquivos)</td><td class="c">1018</td><td></td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-2">Busca (IF)</h2>
+
+<p>O <span class="mono">ProgramCounter_32</span> guarda o endereço da instrução e só o
+atualiza quando <span class="mono">Enable</span> e <span class="mono">PCWrite</span> estão
+em 1. A porta OU na entrada <span class="mono">PCWrite</span> garante que um desvio tomado
+atualize o PC mesmo que a unidade de hazard esteja pedindo stall no mesmo ciclo. O
+<span class="mono">PC_Adder_32</span> calcula PC + 4 e o
+<span class="mono">NextPCMux_32</span> escolhe o próximo endereço (Figura 3).</p>
+
+<figure>
+  <img src="IMG_ESTIF">
+  <figcaption>Estágio IF no Digital: PC, somador, seleção do próximo PC, memória de
+  instruções com as entradas de carga e o registrador IF/ID. Aparece aqui para ligar a
+  descrição do texto aos componentes do circuito.</figcaption>
+</figure>
+
+<h2 id="s4-3">Decodificação (ID)</h2>
+
+<p>O <span class="mono">InstructionDecoder_32</span> separa os campos da instrução, o
+<span class="mono">ImmediateGenerator_32</span> monta o imediato do formato certo e o
+<span class="mono">ControlUnit_32</span> gera os sinais de controle (Tabela 7). O banco de
+registradores é lido nesse estágio e escrito em WB (Figura 4).</p>
+
+<table>
+  <caption>Sinais gerados pela unidade de controle. Um opcode fora da tabela gera todos os
+  sinais em zero, o que equivale a um NOP.</caption>
+  <thead><tr><th style="width:22%">Instruções</th><th class="c">RegWrite</th><th class="c">ALUSrc</th><th class="c">MemRead</th><th class="c">MemWrite</th><th class="c">MemToReg</th><th class="c">Branch</th><th class="c">Jump</th><th class="c">ALUOp</th></tr></thead>
+  <tbody>
+    <tr><td>Tipo R</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">10</td></tr>
+    <tr><td>Tipo I aritmético</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">10</td></tr>
+    <tr><td class="mono">lw</td><td class="c">1</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">00</td></tr>
+    <tr><td class="mono">sw</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">00</td></tr>
+    <tr><td class="mono">beq, bne</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">0</td><td class="c">01</td></tr>
+    <tr><td class="mono">jal, jalr</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">00</td></tr>
+    <tr><td class="mono">lui, auipc</td><td class="c">1</td><td class="c">1</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">0</td><td class="c">00</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="IMG_ESTID">
+  <figcaption>Estágio ID no Digital, com decodificador, gerador de imediatos, unidade de
+  controle e banco de registradores destacados.</figcaption>
+</figure>
+
+<h2 id="s4-4">Execução (EX)</h2>
+
+<p>A entrada A da ALU recebe o operando encaminhado ou, no caso de
+<span class="mono">auipc</span>, o PC. A entrada B recebe o operando encaminhado ou o
+imediato. O <span class="mono">ALUControl_32</span> traduz <span class="mono">ALUOp</span>,
+<span class="mono">opcode</span>, <span class="mono">funct3</span> e
+<span class="mono">funct7</span> no código de operação da Tabela 8. A subtração só é
+escolhida para opcode do tipo R com <span class="mono">funct7 = 0100000</span>; por isso um
+<span class="mono">addi</span> cujo imediato tenha o bit 30 ligado continua sendo soma.</p>
+
+<table>
+  <caption>Operações da ALU. A ALU é descrita em Verilog comportamental; não usa o bloco de
+  ALU do Digital.</caption>
+  <thead><tr><th class="c" style="width:16%">Código</th><th style="width:20%">Operação</th><th>Usada por</th></tr></thead>
+  <tbody>
+    <tr><td class="c mono">0000</td><td>A and B</td><td class="mono">and, andi</td></tr>
+    <tr><td class="c mono">0001</td><td>A or B</td><td class="mono">or, ori</td></tr>
+    <tr><td class="c mono">0010</td><td>A + B</td><td class="mono">add, addi, lw, sw, auipc, jal, jalr</td></tr>
+    <tr><td class="c mono">0110</td><td>A − B</td><td class="mono">sub, beq, bne</td></tr>
+    <tr><td class="c mono">0011</td><td>A xor B</td><td class="mono">xor, xori</td></tr>
+    <tr><td class="c mono">0100</td><td>A &lt;&lt; B[4:0]</td><td class="mono">sll, slli</td></tr>
+    <tr><td class="c mono">0101</td><td>A &gt;&gt; B[4:0] (lógico)</td><td class="mono">srl, srli</td></tr>
+    <tr><td class="c mono">0111</td><td>B</td><td class="mono">lui</td></tr>
+  </tbody>
+</table>
+
+<p>Em <span class="mono">beq</span> e <span class="mono">bne</span>, o resultado da ALU não
+é usado: a comparação é feita pela <span class="mono">BranchJumpUnit_32</span>. Em
+<span class="mono">jal</span> e <span class="mono">jalr</span>, o valor escrito é PC + 4,
+calculado em WB. A Figura 5 mostra o estágio no Digital.</p>
+
+<figure>
+  <img src="IMG_ESTEX">
+  <figcaption>Estágio EX no Digital: unidade de desvios, multiplexadores de forwarding e de
+  operandos, controle da ALU, ALU e unidade de forwarding.</figcaption>
+</figure>
+
+<h2 id="s4-5">Memória (MEM) e escrita (WB)</h2>
+
+<p>A <span class="mono">DataMemory_32</span> recebe o endereço calculado pela ALU e o dado
+do <span class="mono">sw</span>, já encaminhado em EX. Em WB, o
+<span class="mono">WriteBackMux_32</span> escolhe o valor que vai para o banco: o resultado
+da ALU, o dado lido ou PC + 4 (Figura 6).</p>
+
+<figure>
+  <img src="IMG_ESTMW">
+  <figcaption>Estágios MEM e WB no Digital: registrador EX/MEM, memória de dados com a
+  interface de carga, registrador MEM/WB e multiplexador de escrita.</figcaption>
+</figure>
+
+<h2 id="s4-6">Registradores de pipeline</h2>
+
+<p>Os quatro registradores são módulos próprios, com reset assíncrono,
+<span class="mono">Enable</span> e flush síncrono. A Tabela 9 lista o que cada um guarda; a
+Figura 7 mostra onde estão no circuito.</p>
+
+<table>
+  <caption>Conteúdo dos registradores de pipeline. A largura total mostra quanto estado
+  precisa ser preservado durante uma pausa.</caption>
+  <thead><tr><th style="width:18%">Registrador</th><th>Campos</th><th class="c" style="width:10%">Bits</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">IF/ID</td><td>PC, instrução; escrita controlada por IF_ID_Write; flush</td><td class="c">64</td></tr>
+    <tr><td class="mono">ID/EX</td><td>PC, ReadData1, ReadData2, imediato, rs1, rs2, rd, sete sinais de controle, opcode, funct3, funct7, ALUOp e um campo ALUControl sem uso</td><td class="c">173</td></tr>
+    <tr><td class="mono">EX/MEM</td><td>PC, resultado da ALU, dado do sw, rd, Zero e seis sinais de controle</td><td class="c">108</td></tr>
+    <tr><td class="mono">MEM/WB</td><td>Resultado da ALU, dado lido, PC, rd, RegWrite, MemToReg e Jump</td><td class="c">104</td></tr>
+  </tbody>
+</table>
+
+<p>EX/MEM e MEM/WB têm entradas de flush ligadas a <span class="mono">EX_MEMFlush</span> e
+<span class="mono">MEM_WBFlush</span>, entradas manuais mantidas para depuração. Em operação
+normal e em todos os testes elas ficam em zero.</p>
+
+<figure>
+  <img src="IMG_REGPIPE">
+  <figcaption>Os quatro registradores de pipeline destacados no circuito.</figcaption>
+</figure>
+
+<h2 id="s4-7">Organização dos arquivos no Digital</h2>
+
+<p>A hierarquia do projeto está nos módulos Verilog: cada bloco tem uma função e uma
+interface pequenas, e pode ser testado sozinho (seção 5.2). No Digital, o
+<span class="mono">CPU_RISCV.dig</span> é um único plano, sem subcircuitos por estágio.
+Para acompanhar o fluxo, a Figura 1 é mais útil que o circuito.</p>
+
+<p>Os componentes externos referenciam os <span class="mono">.v</span> por caminho relativo,
+de modo que o circuito abre em qualquer pasta que contenha os 23 arquivos. Além do circuito
+principal, o projeto inclui o <span class="mono">ALU_Test.dig</span>, que testa a ALU
+isolada.</p>
+
+<!-- ═══════════════════════════════ 5 ═══════════════════════════════ -->
+<h1 id="s5">Verificação</h1>
+
+<h2 id="s5-1">Estratégia em três níveis</h2>
+
+<p>A verificação foi feita em três níveis, cada um cobrindo o que o anterior não alcança:</p>
+
+<ol>
+  <li><strong>Módulos isolados.</strong> Testbenches Icarus da ALU e do banco de
+  registradores, e o <span class="mono">ALU_Test.dig</span> com vetores no Digital.</li>
+  <li><strong>CPU no Digital.</strong> 34 casos de teste embutidos no
+  <span class="mono">CPU_RISCV.dig</span>, que carregam um programa, executam e conferem os
+  registradores <span class="mono">x1</span> a <span class="mono">x4</span>.</li>
+  <li><strong>CPU contra um modelo de referência.</strong> O circuito do Digital convertido
+  em Verilog e simulado no Icarus, com o estado arquitetural inteiro comparado a um modelo
+  em Python, em programas dirigidos e aleatórios.</li>
+</ol>
+
+<h2 id="s5-2">Testes de módulo</h2>
+
+<p>O testbench da ALU confere as oito operações e a flag Zero em onze casos, incluindo
+estouro na soma, subtração com resultado negativo, deslocamento por valor maior que 31
+(que usa só os cinco bits menos significativos) e código de operação inválido. O do banco
+de registradores confere escrita, <span class="mono">x0</span> fixo em zero, bypass WB →
+ID, ausência de escrita com <span class="mono">Enable = 0</span> e reset. Os dois passam
+no Icarus Verilog 12.0. O <span class="mono">ALU_Test.dig</span> repete as oito operações
+em 49 vetores no próprio Digital, e também passa.</p>
+
+<h2 id="s5-3">Testes embutidos no Digital</h2>
+
+<p>Cada caso de teste do <span class="mono">CPU_RISCV.dig</span> segue o mesmo roteiro:
+reset com <span class="mono">Enable = 0</span>, gravação do programa palavra a palavra pela
+interface de carga assíncrona, <span class="mono">Enable = 1</span>, uma sequência de pulsos
+de clock e a conferência de <span class="mono">DebugX1</span> a
+<span class="mono">DebugX4</span>. Como o programa entra pela interface de carga, todos os
+casos exercitam também o requisito R4, e nenhum depende do
+<span class="mono">program.hex</span>. Os valores esperados saem do modelo de referência da
+seção 5.4. A Tabela 10 resume os grupos; o Anexo B lista os 34 casos.</p>
+
+<table>
+  <caption>Casos de teste embutidos no circuito principal, executados pela linha de comando
+  do Digital 0.31 em 12/11/2026.</caption>
+  <thead><tr><th style="width:30%">Grupo</th><th class="c" style="width:10%">Casos</th><th>O que cobre</th><th class="c" style="width:14%">Resultado</th></tr></thead>
+  <tbody>
+    <tr><td>Programas do grupo</td><td class="c">13</td><td>As 21 instruções, por família (Anexo A)</td><td class="c">13/13</td></tr>
+    <tr><td>Hazards e casos de borda</td><td class="c">19</td><td>Cadeias de forwarding, load-use para ALU, sw, base e desvio, laço, call/ret, imediatos negativos, x0</td><td class="c">19/19</td></tr>
+    <tr><td>Pausa e carga</td><td class="c">1</td><td>Pausa no meio da execução, cinco pulsos de clock com PC congelado, carga de IM e DM, retomada</td><td class="c">1/1</td></tr>
+    <tr><td>Reset</td><td class="c">1</td><td>Reset no meio do programa e reexecução com a memória de instruções preservada</td><td class="c">1/1</td></tr>
+    <tr class="total"><td>Total</td><td class="c">34</td><td></td><td class="c">34/34</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s5-4">Verificação independente com modelo de referência</h2>
+
+<p>Os testes no Digital só enxergam quatro registradores. Para comparar o estado inteiro, o
+circuito foi convertido em Verilog: um script lê o <span class="mono">CPU_RISCV.dig</span>,
+reconstrói as ligações pela geometria dos fios e gera um módulo de topo que instancia os
+mesmos 23 módulos com as mesmas conexões. O que se simula, portanto, é o circuito montado
+no Digital, e não uma reescrita dele. Ao fim de cada programa, os 32 registradores e as 256
+palavras da memória de dados são comparados com um modelo de referência em Python, escrito
+a partir da especificação (RISC-V INTERNATIONAL, 2025).</p>
+
+<p>Os programas aleatórios usam as 21 instruções sobre os registradores
+<span class="mono">x0</span> a <span class="mono">x8</span>, o que torna as dependências
+frequentes, com desvios e saltos sempre para a frente. Contadores no testbench registram
+quantas vezes cada mecanismo do pipeline foi acionado (Tabela 11).</p>
+
+<table>
+  <caption>Resultados da verificação independente (Icarus Verilog 12.0, 12/11/2026). Os
+  contadores mostram que os testes passaram exercitando de fato forwarding, stall e
+  flush.</caption>
+  <thead><tr><th style="width:44%">Bateria</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td>Programas do grupo</td><td>14/14 com estado idêntico ao do modelo</td></tr>
+    <tr><td>Casos dirigidos</td><td>19/19</td></tr>
+    <tr><td>Programas aleatórios (sementes 1 e 7)</td><td>800/800, com 39 969 instruções executadas</td></tr>
+    <tr><td>Ciclos com forwarding EX/MEM → EX</td><td>7 218</td></tr>
+    <tr><td>Ciclos com forwarding MEM/WB → EX</td><td>2 447</td></tr>
+    <tr><td>Stalls de load-use</td><td>457</td></tr>
+    <tr><td>Desvios e saltos tomados (flush)</td><td>5 958</td></tr>
+    <tr><td>Programas aleatórios com pausas de Enable</td><td>150/150 com estado final correto; 150/150 com estado congelado durante as pausas</td></tr>
+  </tbody>
+</table>
+
+<p>Os 800 programas somam 48 095 instruções estáticas: 12 791 do tipo R, 11 444 do tipo I
+aritmético, 5 078 <span class="mono">lw</span>, 4 640 <span class="mono">sw</span>, 4 118
+desvios, 3 936 <span class="mono">auipc</span>, 2 889 <span class="mono">jalr</span>, 2 107
+<span class="mono">jal</span> e 1 092 <span class="mono">lui</span>.</p>
+
+<p>O mesmo ambiente gerou a Figura 8, que mostra a ocupação do pipeline ciclo a ciclo num
+programa curto. As células foram reconstruídas a partir dos sinais reais do circuito (PC,
+<span class="mono">PCWrite</span> e <span class="mono">TakeBranch</span>), e a reconstrução
+foi conferida, em cada ciclo, contra o PC guardado no registrador ID/EX.</p>
+
+<figure>
+  <img src="IMG_PIPE">
+  <figcaption>Ocupação do pipeline. No ciclo 5, o <span class="mono">add</span> depende do
+  <span class="mono">lw</span> em EX e a busca para por um ciclo (células hachuradas); no
+  ciclo 7, o <span class="mono">add</span> recebe <span class="mono">x2</span> pelo caminho
+  MEM/WB. No ciclo 8, o <span class="mono">beq</span> recebe <span class="mono">x3</span>
+  pelo caminho EX/MEM, é tomado e descarta as duas instruções seguintes.</figcaption>
+</figure>
+
+<h2 id="s5-5">Pausa e carga assíncrona</h2>
+
+<p>Além dos testes automáticos, a carga foi conferida manualmente no Digital. Na memória de
+instruções, uma palavra gravada com a CPU pausada aparece na sonda
+<span class="mono">DebugLoadData</span> sem nenhum pulso de clock (Figura 9). Na memória de
+dados, o valor 42 gravado no endereço 0 aparece como <span class="mono">0x2A</span>; mudar
+<span class="mono">LoadData_DM</span> para 15 sem novo pulso não altera a palavra, e o PC
+fica parado enquanto <span class="mono">Enable = 0</span> (Figura 10).</p>
+
+<figure>
+  <img src="IMG_CARGAIM">
+  <figcaption>Carga assíncrona na memória de instruções com a CPU pausada.</figcaption>
+</figure>
+
+<figure>
+  <img src="IMG_CARGADM">
+  <figcaption>Carga assíncrona na memória de dados e PC preservado durante a pausa.</figcaption>
+</figure>
+
+<p>Na verificação independente, o mesmo roteiro foi repetido com o programa no meio da
+execução: com PC em <span class="mono">0x0C</span>, a CPU foi pausada, uma instrução foi
+gravada no endereço <span class="mono">0x14</span> e o valor
+<span class="mono">0x2A</span> no endereço 8 da memória de dados. O PC continuou em
+<span class="mono">0x0C</span>; depois da retomada, o <span class="mono">lw</span> leu
+<span class="mono">0x2A</span> e a instrução nova executou. Uma escrita externa tentada com
+<span class="mono">Enable = 1</span> foi ignorada, e o reset zerou PC, registradores e
+memória de dados, mantendo a memória de instruções.</p>
+
+<p>A Figura 11 mostra o resultado do programa de regressão
+(<span class="mono">addi</span>, <span class="mono">sw</span>, <span class="mono">lw</span>,
+<span class="mono">add</span>) no Digital: <span class="mono">x1 = x2 = 0x2A</span> e
+<span class="mono">x3 = 0x54</span>, sem NOPs entre instruções dependentes.</p>
+
+<figure>
+  <img src="IMG_REGRESS" style="width:70%">
+  <figcaption>Registradores após o programa de regressão no Digital.</figcaption>
+</figure>
+
+<h2 id="s5-6">Poder de detecção dos testes</h2>
+
+<p>Uma bateria que passa só tem valor se for capaz de falhar. Para medir isso, três defeitos
+foram injetados de propósito, um de cada vez, e as duas baterias foram rodadas de novo
+(Tabela 12).</p>
+
+<table>
+  <caption>Defeitos injetados e quantos testes cada um derrubou. Todos foram detectados
+  pelas duas baterias.</caption>
+  <thead><tr><th style="width:36%">Defeito</th><th class="c">Digital (34 casos)</th><th class="c">Icarus (200 aleatórios, semente 3)</th></tr></thead>
+  <tbody>
+    <tr><td>Forwarding EX/MEM desligado</td><td class="c">24 falham</td><td class="c">170 falham</td></tr>
+    <tr><td>Stall de load-use desligado</td><td class="c">4 falham</td><td class="c">14 falham</td></tr>
+    <tr><td>Bypass WB → ID desligado</td><td class="c">8 falham</td><td class="c">75 falham</td></tr>
+  </tbody>
+</table>
+
+<p>O stall de load-use é o defeito mais difícil de pegar, porque só aparece quando um
+<span class="mono">lw</span> é seguido imediatamente por uma instrução que lê o destino. Os
+quatro casos que o detectam no Digital foram escritos para essa situação.</p>
+
+<!-- ═══════════════════════════════ 6 ═══════════════════════════════ -->
+<h1 id="s6">Resultados</h1>
+
+<p>A Tabela 13 retoma os requisitos da Tabela 1.</p>
+
+<table>
+  <caption>Atendimento dos requisitos, com a evidência de cada um.</caption>
+  <thead><tr><th class="c" style="width:7%">#</th><th style="width:43%">Como foi atendido</th><th>Evidência</th><th class="c" style="width:11%">Situação</th></tr></thead>
+  <tbody>
+    <tr><td class="c">R1</td><td>Cinco estágios e quatro registradores de pipeline; diferenças em relação à Figura 4.66 na seção 3.1</td><td>Figura 8; seção 5</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R2</td><td>23 módulos Verilog como componentes externos; do Digital, só três portas OU de 1 bit</td><td>Figura 2; Tabela 6</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R3</td><td>Duas memórias Verilog de 256 palavras, uma palavra por ciclo</td><td>Seção 3.2</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R4</td><td>Interface LoadWrite, LoadAddress e LoadData por memória, sem clock</td><td>34 casos no Digital; Figuras 9 e 10</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R5</td><td>Enable congela PC, pipeline, banco e escritas; carga só com Enable = 0</td><td>Caso p_pausa_e_carga; 150/150 com pausas</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R6</td><td>Reset assíncrono com prioridade</td><td>Caso r_reset</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R7</td><td>As 21 instruções, sem modo supervisor</td><td>Anexos A e B; 800/800 aleatórios</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R8</td><td>25 saídas e duas sondas; sem carry, overflow nem sinais de hazard exportados</td><td>Tabela 5</td><td class="c">Parcial</td></tr>
+    <tr><td class="c">R9</td><td>Este relatório</td><td>Seção 1.2 (premissas) e seção 4</td><td class="c">Atendido</td></tr>
+  </tbody>
+</table>
+
+<p>Não foram feitas medições de frequência, área ou consumo: o projeto é funcional, para
+simulação. O CPI depende do programa; pela construção do pipeline, cada stall de load-use
+custa um ciclo e cada desvio ou salto tomado custa dois.</p>
+
+<!-- ═══════════════════════════════ 7 ═══════════════════════════════ -->
+<h1 id="s7">Conclusão</h1>
+
+<p>O grupo implementou no Digital uma CPU RV32I de cinco estágios que executa as 21
+instruções do enunciado com forwarding, stall de load-use e flush de desvios, além de
+memórias separadas com carga assíncrona, pausa global e reset. O circuito passou nos 34
+casos embutidos no Digital e, convertido em Verilog a partir do próprio
+<span class="mono">.dig</span>, produziu o mesmo estado arquitetural que o modelo de
+referência em 800 programas aleatórios e em 150 programas com pausas.</p>
+
+<p>Três melhorias ficam como continuação natural. A primeira é exportar carry e overflow da
+ALU e os sinais de forwarding, stall e flush, completando o requisito R8. A segunda é
+dividir o circuito principal em subcircuitos por estágio, para que o desenho no Digital
+tenha a mesma legibilidade da Figura 1. A terceira é levar a decisão de
+<span class="mono">jal</span> para ID, onde o destino já é conhecido, reduzindo o custo do
+salto incondicional de dois ciclos para um.</p>
+
+<!-- ═══════════════════════════════ REFERÊNCIAS ═══════════════════════════════ -->
+<h1 id="referencias" class="sem-numero centro">Referências</h1>
+<div class="referencias">
+  <p>DIGITAL: a digital logic designer and circuit simulator. Versão 0.31. [S. l.]: GitHub,
+  2024. Disponível em: https://github.com/hneemann/Digital. Acesso em: 12 nov. 2026.</p>
+  <p>ICARUS VERILOG. Versão 12.0. [S. l.]: GitHub, 2023. Disponível em:
+  https://github.com/steveicarus/iverilog. Acesso em: 12 nov. 2026.</p>
+  <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
+  relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026.
+  Disponível em: https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 12 nov. 2026.</p>
+  <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
+  RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
+  Kaufmann, 2021.</p>
+  <p>RISC-V INTERNATIONAL. <strong>The RISC-V instruction set manual</strong>: volume I:
+  unprivileged architecture. Versão 20250508. [S. l.], 2025. Disponível em:
+  https://docs.riscv.org/reference/isa/unpriv/colophon.html. Acesso em: 12 nov. 2026.</p>
+  <p>UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. Escola Politécnica. <strong>Arquitetura de
+  Computadores (EEL580)</strong>: projeto da disciplina. Rio de Janeiro, 2026.
+  Enunciado.</p>
+</div>
+
+<!-- ═══════════════════════════════ ANEXOS ═══════════════════════════════ -->
+<div class="anexos">
+
+<h1 id="anexoA">Programas de teste do grupo</h1>
+
+<p>Programas da pasta <span class="mono">programas/</span> e o
+<span class="mono">program.hex</span> de regressão. Nos testes, cada um recebe no fim a
+instrução <span class="mono">jal x0, 0</span>, que mantém a CPU parada no mesmo endereço.
+Os valores finais foram calculados pelo modelo de referência e conferidos no Digital e no
+Icarus.</p>
+
+<table>
+  <caption>Programas por família de instruções, com o assembly e o estado final esperado.</caption>
+  <thead><tr><th style="width:17%">Arquivo</th><th style="width:47%">Assembly</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">program.hex</td><td class="mono">addi x1, x0, 42 · sw x1, 0(x0) · lw x2, 0(x0) · add x3, x2, x2</td><td class="mono">x1 = x2 = 0x2A, x3 = 0x54, mem[0] = 0x2A</td></tr>
+    <tr><td class="mono">add_sub</td><td class="mono">addi x1, x0, 10 · addi x2, x0, 3 · add x3, x1, x2 · sub x4, x1, x2</td><td class="mono">x3 = 13, x4 = 7</td></tr>
+    <tr><td class="mono">and_or</td><td class="mono">addi x1, x0, 12 · addi x2, x0, 10 · and x3, x1, x2 · or x4, x1, x2</td><td class="mono">x3 = 8, x4 = 14</td></tr>
+    <tr><td class="mono">andi_ori</td><td class="mono">addi x1, x0, 12 · andi x3, x1, 10 · ori x4, x1, 3</td><td class="mono">x3 = 8, x4 = 15</td></tr>
+    <tr><td class="mono">xor_xori</td><td class="mono">addi x1, x0, 12 · addi x2, x0, 10 · xor x3, x1, x2 · xori x4, x1, 15</td><td class="mono">x3 = 6, x4 = 3</td></tr>
+    <tr><td class="mono">sll_slli</td><td class="mono">addi x1, x0, 3 · addi x2, x0, 2 · sll x3, x1, x2 · slli x4, x1, 2</td><td class="mono">x3 = x4 = 12</td></tr>
+    <tr><td class="mono">srl_srli</td><td class="mono">addi x1, x0, 48 · addi x2, x0, 2 · srl x3, x1, x2 · srli x4, x1, 2</td><td class="mono">x3 = x4 = 12</td></tr>
+    <tr><td class="mono">lui</td><td class="mono">lui x3, 0x12345</td><td class="mono">x3 = 0x12345000</td></tr>
+    <tr><td class="mono">auipc</td><td class="mono">auipc x3, 0x1</td><td class="mono">x3 = 0x1000</td></tr>
+    <tr><td class="mono">beq</td><td class="mono">addi x1, x0, 5 · addi x2, x0, 5 · beq x1, x2, +8 · addi x3, x0, 99 · addi x4, x0, 42</td><td class="mono">x3 = 0 (pulada), x4 = 42</td></tr>
+    <tr><td class="mono">bne</td><td class="mono">addi x1, x0, 5 · addi x2, x0, 10 · bne x1, x2, +8 · addi x3, x0, 99 · addi x4, x0, 42</td><td class="mono">x3 = 0 (pulada), x4 = 42</td></tr>
+    <tr><td class="mono">jal</td><td class="mono">jal x3, +8 · addi x4, x0, 99 · addi x5, x0, 7 · addi x4, x0, 42</td><td class="mono">x3 = 4, x4 = 42, x5 = 7</td></tr>
+    <tr><td class="mono">jalr</td><td class="mono">addi x1, x0, 16 · jalr x3, 0(x1) · addi x4, x0, 99 · addi x5, x0, 7 · addi x4, x0, 42</td><td class="mono">x3 = 8, x4 = 42, x5 = 0</td></tr>
+  </tbody>
+</table>
+
+<p>O arquivo <span class="mono">programas/lw_sw.hex</span> é idêntico ao
+<span class="mono">program.hex</span> e por isso não tem caso próprio no Digital.</p>
+
+<h1 id="anexoB">Casos de teste embutidos no Digital</h1>
+
+<p>Os 34 casos do <span class="mono">CPU_RISCV.dig</span>, na ordem em que o Digital os
+executa. Os prefixos indicam o grupo: <span class="mono">g_</span> programas do grupo,
+<span class="mono">h_</span> hazards e bordas, <span class="mono">p_</span> pausa,
+<span class="mono">r_</span> reset. Todos passaram em 12/11/2026.</p>
+
+<table>
+  <caption>Casos de hazard, borda, pausa e reset, com o ponto que cada um exercita.</caption>
+  <thead><tr><th style="width:42%">Caso</th><th>O que exercita</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">g_regressao_lw_sw, g_add_sub, g_and_or, g_andi_ori, g_auipc, g_beq, g_bne, g_jal, g_jalr, g_lui, g_sll_slli, g_srl_srli, g_xor_xori</td><td>Programas do Anexo A</td></tr>
+    <tr><td class="mono">h_cadeia_forwarding_ex_mem_mem_wb</td><td>Três <span class="mono">addi</span> encadeados no mesmo registrador; prioridade de EX/MEM sobre MEM/WB</td></tr>
+    <tr><td class="mono">h_escrita_em_x0_ignorada</td><td><span class="mono">addi x0</span> seguido de leitura de x0, sem forwarding indevido</td></tr>
+    <tr><td class="mono">h_imediato_negativo_srli</td><td>Imediato −1 com extensão de sinal, <span class="mono">srli</span>, <span class="mono">slli</span> por 31 e <span class="mono">xori</span> com −1</td></tr>
+    <tr><td class="mono">h_sll_srl_shamt_acima_de_31</td><td>Deslocamento por registrador com valor 36, que usa só os cinco bits menos significativos</td></tr>
+    <tr><td class="mono">h_laco_com_bne_para_tras</td><td>Laço de três iterações com desvio para trás</td></tr>
+    <tr><td class="mono">h_beq_nao_tomado</td><td>Desvio não tomado: as instruções seguintes executam</td></tr>
+    <tr><td class="mono">h_load_use_para_beq</td><td>Stall seguido de forwarding MEM/WB para o comparador de desvio</td></tr>
+    <tr><td class="mono">h_load_use_para_sw_dado</td><td><span class="mono">lw</span> seguido de <span class="mono">sw</span> do valor carregado</td></tr>
+    <tr><td class="mono">h_load_use_para_base_do_sw_lw</td><td>Valor carregado usado como endereço base</td></tr>
+    <tr><td class="mono">h_lw_jalr_alvo_do_load</td><td><span class="mono">jalr</span> para um endereço lido da memória</td></tr>
+    <tr><td class="mono">h_call_ret_com_jal_e_jalr</td><td>Chamada com <span class="mono">jal</span> e retorno com <span class="mono">jalr x0, 0(x1)</span></td></tr>
+    <tr><td class="mono">h_jal_uso_imediato_do_link</td><td>Uso do link na primeira instrução do destino (bypass WB → ID)</td></tr>
+    <tr><td class="mono">h_auipc_em_pc_nao_nulo</td><td><span class="mono">auipc</span> nos endereços 8 e 12</td></tr>
+    <tr><td class="mono">h_lui_addi_constante_32_bits</td><td>Constantes de 32 bits com <span class="mono">lui</span> + <span class="mono">addi</span>, inclusive negativa</td></tr>
+    <tr><td class="mono">h_sw_com_offset_negativo</td><td><span class="mono">sw</span> com deslocamento −8</td></tr>
+    <tr><td class="mono">h_sub_com_resultado_negativo</td><td>Subtração negativa e <span class="mono">srl</span> lógico do resultado</td></tr>
+    <tr><td class="mono">h_addi_com_bit_30_do_imediato_nao_vira_sub</td><td><span class="mono">addi</span> com imediato 0x400: continua sendo soma</td></tr>
+    <tr><td class="mono">h_branch_logo_apos_branch_tomado</td><td>Desvio tomado seguido de outro desvio</td></tr>
+    <tr><td class="mono">h_dependencia_dupla_rs1_rs2</td><td>Mesmo registrador nas duas fontes, com forwarding nas duas entradas</td></tr>
+    <tr><td class="mono">p_pausa_e_carga</td><td>Pausa após quatro ciclos, cinco pulsos com PC congelado em 0x10, carga de IM e DM, retomada</td></tr>
+    <tr><td class="mono">r_reset</td><td>Reset no meio do programa: PC e registradores voltam a zero e o programa reexecuta</td></tr>
+  </tbody>
+</table>
+
+<h1 id="anexoC">Como reproduzir</h1>
+
+<h2>Testes no Digital</h2>
+<pre>cd cpu
+DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh</pre>
+
+<h2>Testbenches dos módulos</h2>
+<pre>cd cpu/testbenches
+iverilog -o alu_tb ../ALU_32.v ALU_32_tb.v &amp;&amp; vvp alu_tb
+iverilog -o rf_tb ../RegisterFile_32.v RegisterFile_32_tb.v &amp;&amp; vvp rf_tb</pre>
+
+<h2>Verificação independente</h2>
+<pre>cd verificacao
+./rodar.sh                     # 14 + 19 + 800 + 150 programas, cerca de 30 s
+python3 mutantes.py            # defeitos injetados da Tabela 12
+python3 diagrama_pipeline.py   # Figura 8
+python3 diagrama_blocos.py     # Figura 1</pre>
+
+</div>
+
+<p class="nota-final">Arquivos que acompanham este relatório: pasta
+<span class="mono">cpu/</span> (<span class="mono">CPU_RISCV.dig</span>, os 23 módulos
+<span class="mono">.v</span>, <span class="mono">ALU_Test.dig</span>,
+<span class="mono">program.hex</span>, <span class="mono">programas/</span>,
+<span class="mono">testbenches/</span>, <span class="mono">configurar.py</span>,
+<span class="mono">testar-tudo.sh</span> e <span class="mono">README.md</span>), pasta
+<span class="mono">verificacao/</span> com os scripts da seção 5.4, e
+<span class="mono">figuras/</span>. As Figuras 3 a 7 e 9 a 11 são capturas de tela do
+Digital feitas pelo grupo durante o desenvolvimento; as Figuras 1, 2 e 8 foram geradas a
+partir do circuito final. Todos os números das seções 5 e 6 foram obtidos nas execuções de
+12/11/2026 e podem ser regenerados com os comandos do Anexo C.</p>

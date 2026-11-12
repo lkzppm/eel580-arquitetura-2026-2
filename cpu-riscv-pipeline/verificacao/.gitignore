@@ -1,0 +1,8 @@
+# gerados por prep.py e pelos testes
+rtl/
+top.v
+*.vvp
+state.txt
+trace.txt
+program.hex
+__pycache__/
