@@ -20,11 +20,11 @@
         </entry>
         <entry>
           <string>Width</string>
-          <int>5</int>
+          <int>9</int>
         </entry>
         <entry>
           <string>externalOutputs</string>
-          <string>Result:32,Zero</string>
+          <string>Result:32,Zero,Carry,Overflow</string>
         </entry>
         <entry>
           <string>CodeFile</string>
@@ -55,7 +55,7 @@
           <string>Zero</string>
         </entry>
       </elementAttributes>
-      <pos x="520" y="260"/>
+      <pos x="640" y="180"/>
     </visualElement>
     <visualElement>
       <elementName>ExternalFile</elementName>
@@ -2230,6 +2230,236 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
       </elementAttributes>
       <pos x="-500" y="-1400"/>
     </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>cy</string></entry>
+      </elementAttributes>
+      <pos x="560" y="240"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>ov</string></entry>
+      </elementAttributes>
+      <pos x="560" y="260"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>fa</string></entry><entry><string>rotation</string><rotation rotation="1"/></entry>
+      </elementAttributes>
+      <pos x="900" y="700"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>fb</string></entry><entry><string>rotation</string><rotation rotation="3"/></entry>
+      </elementAttributes>
+      <pos x="900" y="720"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>pcw</string></entry><entry><string>rotation</string><rotation rotation="1"/></entry>
+      </elementAttributes>
+      <pos x="1480" y="-1100"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>hzf</string></entry><entry><string>rotation</string><rotation rotation="3"/></entry>
+      </elementAttributes>
+      <pos x="1480" y="-1060"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>tgt</string></entry><entry><string>rotation</string><rotation rotation="3"/></entry>
+      </elementAttributes>
+      <pos x="60" y="-440"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>tkb</string></entry>
+      </elementAttributes>
+      <pos x="60" y="-420"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Text</elementName>
+      <elementAttributes>
+        <entry><string>Description</string><string>Painel de depuração</string></entry>
+      </elementAttributes>
+      <pos x="-1620" y="-1420"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>cy</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1360"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugCarry</string></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1360"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>ov</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1320"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugOverflow</string></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1320"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>fa</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1280"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugForwardA</string></entry><entry><string>Bits</string><int>2</int></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1280"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>fb</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1240"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugForwardB</string></entry><entry><string>Bits</string><int>2</int></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1240"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>pcw</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1200"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugPCWrite</string></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1200"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>hzf</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1160"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugHazardFlush</string></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1160"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>tkb</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1120"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugTakeBranch</string></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1120"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Tunnel</elementName>
+      <elementAttributes>
+        <entry><string>NetName</string><string>tgt</string></entry><entry><string>rotation</string><rotation rotation="2"/></entry>
+      </elementAttributes>
+      <pos x="-1560" y="-1080"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Out</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>DebugTargetPC</string></entry><entry><string>Bits</string><int>32</int></entry>
+      </elementAttributes>
+      <pos x="-1500" y="-1080"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Testcase</elementName>
+      <elementAttributes>
+        <entry><string>Label</string><string>d_sinais_de_depuracao</string></entry>
+        <entry><string>Testdata</string><testData><dataString># sinais de depuracao: carry/overflow da ALU, forwarding, stall e desvio, ciclo a ciclo
+Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC DebugCarry DebugOverflow DebugForwardA DebugForwardB DebugPCWrite DebugHazardFlush DebugTakeBranch DebugTargetPC
+1 0 0 0 0 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0 0 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0 0xFFF00093 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0 0xFFF00093 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0 0xFFF00093 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 4 0x100113 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 4 0x100113 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 4 0x100113 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 8 0x2081B3 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 8 0x2081B3 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 8 0x2081B3 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0xC 0x80000237 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0xC 0x80000237 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0xC 0x80000237 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x10 0x420233 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x10 0x420233 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x10 0x420233 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x14 0x2083 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x14 0x2083 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x14 0x2083 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x18 0x108133 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x18 0x108133 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x18 0x108133 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x1C 0x463 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x1C 0x463 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x1C 0x463 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x20 0x6300193 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x20 0x6300193 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x20 0x6300193 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x24 0x6F 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 1 0x24 0x6F 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 0 0 0x24 0x6F 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 0 X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X 1 0 1 2 1 0 0 X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X 1 1 2 2 1 0 0 X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X 0 1 0 X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X 1 1 1 0 0 X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X 1 0x24
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 C X X X X X X X X X X X X X
+0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 X X X X X X X X X</dataString></testData></entry>
+      </elementAttributes>
+      <pos x="-300" y="-1400"/>
+    </visualElement>
   </visualElements>
   <wires>
     <wire>
@@ -2267,10 +2497,6 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
     <wire>
       <p1 x="700" y="260"/>
       <p2 x="1040" y="260"/>
-    </wire>
-    <wire>
-      <p1 x="500" y="260"/>
-      <p2 x="520" y="260"/>
     </wire>
     <wire>
       <p1 x="1340" y="260"/>
@@ -3509,7 +3735,7 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
       <p2 x="1920" y="200"/>
     </wire>
     <wire>
-      <p1 x="480" y="200"/>
+      <p1 x="560" y="200"/>
       <p2 x="580" y="200"/>
     </wire>
     <wire>
@@ -3633,8 +3859,8 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
       <p2 x="1960" y="-220"/>
     </wire>
     <wire>
-      <p1 x="480" y="220"/>
-      <p2 x="500" y="220"/>
+      <p1 x="620" y="220"/>
+      <p2 x="620" y="180"/>
     </wire>
     <wire>
       <p1 x="-300" y="220"/>
@@ -3661,7 +3887,11 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
       <p2 x="-60" y="220"/>
     </wire>
     <wire>
-      <p1 x="500" y="220"/>
+      <p1 x="560" y="220"/>
+      <p2 x="620" y="220"/>
+    </wire>
+    <wire>
+      <p1 x="620" y="220"/>
       <p2 x="740" y="220"/>
     </wire>
     <wire>
@@ -4913,8 +5143,8 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
       <p2 x="-500" y="380"/>
     </wire>
     <wire>
-      <p1 x="500" y="220"/>
-      <p2 x="500" y="260"/>
+      <p1 x="620" y="180"/>
+      <p2 x="640" y="180"/>
     </wire>
     <wire>
       <p1 x="500" y="720"/>
@@ -4955,6 +5185,38 @@ repeat(20) 0 1 0 0 0 0 0 0 0 0 C X X X X X
     <wire>
       <p1 x="1020" y="140"/>
       <p2 x="1020" y="620"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1360"/>
+      <p2 x="-1500" y="-1360"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1320"/>
+      <p2 x="-1500" y="-1320"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1280"/>
+      <p2 x="-1500" y="-1280"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1240"/>
+      <p2 x="-1500" y="-1240"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1200"/>
+      <p2 x="-1500" y="-1200"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1160"/>
+      <p2 x="-1500" y="-1160"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1120"/>
+      <p2 x="-1500" y="-1120"/>
+    </wire>
+    <wire>
+      <p1 x="-1560" y="-1080"/>
+      <p2 x="-1500" y="-1080"/>
     </wire>
   </wires>
   <measurementOrdering/>

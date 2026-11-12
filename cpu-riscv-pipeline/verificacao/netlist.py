@@ -40,7 +40,8 @@ def pins(c, sym_rule):
         return res
     if n in('In','Clock'): return [('out','o',int(a.get('Bits') or 1),(x,y))]
     if n in('Out','Probe'): return [('in','i',int(a.get('Bits') or 1),(x,y))]
-    if n=='Testcase': return []
+    if n in ('Testcase','Text'): return []
+    if n=='Tunnel': return [('tun',a['NetName'],0,(x,y))]
     if n=='Or':
         return [('in','a',1,(x,y)),('in','b',1,(x,y+2*S)),('out','o',1,(x+4*S if a.get('wideShape')=='true' else x+3*S,y+S))]
     raise Exception(n)
@@ -60,13 +61,20 @@ def build(path):
     def u(a,b): par[f(a)]=f(b)
     for a,b in wires: u(a,b)
     # T-junctions: wire endpoints or pins lying on segments
-    special=set([p for w in wires for p in w]+[p[4] for p in allpins])
-    for (a,b) in wires:
-        for p in special:
-            if a[0]==b[0]==p[0] and min(a[1],b[1])<=p[1]<=max(a[1],b[1]): u(p,a)
-            elif a[1]==b[1]==p[1] and min(a[0],b[0])<=p[0]<=max(a[0],b[0]): u(p,a)
+    # O Digital so liga fios e pinos que se tocam em extremidades: um fio que termina
+    # no meio de outro nao se conecta (verificado no Digital 0.31). Por isso nao ha regra
+    # de juncao em T aqui; pinos se ligam quando coincidem com a ponta de um fio ou com
+    # outro pino.
+    for ap in allpins: f(ap[4])
+    # tuneis com o mesmo nome formam uma so rede
+    tun={}
+    for ap in allpins:
+        if ap[1]=='tun':
+            if ap[2] in tun: u(ap[4],tun[ap[2]])
+            else: tun[ap[2]]=ap[4]
     nets=collections.defaultdict(list)
-    for ap in allpins: nets[f(ap[4])].append(ap)
+    for ap in allpins:
+        if ap[1]!='tun': nets[f(ap[4])].append(ap)
     return comps,nets
 def name(comps,ap):
     c=comps[ap[0]]; return f"{c[1].get('Label') or c[0]+'#'+str(ap[0])}.{ap[2]}"

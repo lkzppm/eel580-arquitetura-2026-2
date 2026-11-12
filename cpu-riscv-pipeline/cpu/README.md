@@ -24,11 +24,11 @@ desvio ou salto é tomado (decidido no estágio EX). Os programas não precisam 
 
 | Arquivo | Conteúdo |
 |---|---|
-| `CPU_RISCV.dig` | circuito principal, com 34 casos de teste embutidos |
+| `CPU_RISCV.dig` | circuito principal, com painel de depuração e 35 casos de teste embutidos |
 | `*.v` | os 23 módulos Verilog usados como componentes externos |
 | `program.hex` | programa inicial da memória de instruções (regressão `addi`, `sw`, `lw`, `add`) |
 | `programas/*.hex` | programas de teste por família de instruções |
-| `ALU_Test.dig` | circuito de teste da ALU, com 49 vetores embutidos |
+| `ALU_Test.dig` | circuito de teste da ALU, com 73 vetores embutidos (inclui Carry e Overflow) |
 | `testbenches/` | testbenches Icarus da ALU e do banco de registradores |
 | `configurar.py` | aponta o `$readmemh` da memória de instruções para um `.hex` desta pasta |
 | `testar-tudo.sh` | roda todos os testes embutidos pela linha de comando do Digital |
@@ -52,6 +52,20 @@ desvio ou salto é tomado (decidido no estágio EX). Os programas não precisam 
 
 Para trocar de programa: pare a simulação, rode `configurar.py` com o novo arquivo e
 reinicie.
+
+## Saídas de depuração
+
+Além de `PC`, `DebugX1` a `DebugX4` e das saídas de cada estágio, o circuito tem um painel
+de depuração à esquerda, ligado por túneis aos sinais internos:
+
+| Saída | Origem | Significado |
+|---|---|---|
+| `DebugCarry` | `ALU_32.Carry` | ADD: carry-out do bit 31; SUB: 1 = sem empréstimo |
+| `DebugOverflow` | `ALU_32.Overflow` | estouro com sinal em ADD e SUB |
+| `DebugForwardA`, `DebugForwardB` | `ForwardingUnit_32` | 0 = registrador, 1 = MEM/WB, 2 = EX/MEM |
+| `DebugPCWrite` | `HazardDetectionUnit_32` | 0 durante o stall de load-use |
+| `DebugHazardFlush` | `HazardDetectionUnit_32` | 1 quando a bolha entra em ID/EX |
+| `DebugTakeBranch`, `DebugTargetPC` | `BranchJumpUnit_32` | desvio tomado e destino |
 
 ## Pausa e carga assíncrona das memórias
 
@@ -77,10 +91,10 @@ de dados, mas preserva a memória de instruções.
 DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh # em outro computador
 ```
 
-Os 34 casos do `CPU_RISCV.dig` carregam o próprio programa pela interface de carga
+Os 35 casos do `CPU_RISCV.dig` carregam o próprio programa pela interface de carga
 assíncrona (não dependem do `program.hex`), executam e conferem `DebugX1` a `DebugX4`:
 13 programas do grupo, 19 casos de hazard e borda, um de pausa com carga no meio da
-execução e um de reset. No Digital, os mesmos testes rodam pelo botão de testes.
+execução, um de reset e um que confere as saídas de depuração ciclo a ciclo. No Digital, os mesmos testes rodam pelo botão de testes.
 
 Testbenches dos módulos:
 
@@ -96,6 +110,4 @@ aleatórios) está na pasta `verificacao/` ao lado desta, com instruções no re
 ## Limitações
 
 - A carga assíncrona é um mecanismo de simulação; o módulo não foi pensado para síntese.
-- A ALU não exporta carry nem overflow; os sinais de forwarding, stall e flush não têm saída
-  dedicada no circuito (dá para observá-los com sondas do Digital).
 - Endereços de memória usam só os bits `[9:2]`: acessos fora de 0 a 1023 dão a volta.
