@@ -39,7 +39,9 @@
     "IMG_CARGAIM": "figuras/digital-carga-im.png",
     "IMG_CARGADM": "figuras/digital-carga-dm.png",
     "IMG_REGRESS": "figuras/digital-regressao-registradores.png",
-    "IMG_PIPE": "figuras/pipeline-hazards.svg"
+    "IMG_PIPE": "figuras/pipeline-hazards.svg",
+    "IMG_DBGALU": "figuras/alu-depuracao.svg",
+    "IMG_DBGPAINEL": "figuras/painel-depuracao.svg"
   }
 }
 </script>
@@ -71,6 +73,7 @@
     <li class="n2"><a href="#s4-5"><span>4.5 Memória (MEM) e escrita (WB)</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s4-6"><span>4.6 Registradores de pipeline</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s4-7"><span>4.7 Organização dos arquivos no Digital</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-8"><span>4.8 Saídas de depuração</span><span class="pontos"></span></a></li>
     <li><a href="#s5"><span>5. VERIFICAÇÃO</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s5-1"><span>5.1 Estratégia em três níveis</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s5-2"><span>5.2 Testes de módulo</span><span class="pontos"></span></a></li>
@@ -160,11 +163,11 @@ deixa em aberto e valem para o restante do texto:</p>
 </ol>
 
 <div class="destaque">
-  <div class="rotulo-bloco">Limitação declarada</div>
-  <p>O requisito R8 é atendido em parte. O circuito exporta 25 saídas de depuração e duas
-  sondas (seção 3.7), mas a ALU não exporta carry nem overflow, e os sinais de forwarding,
-  stall e flush não têm saída dedicada no circuito principal. Eles foram medidos na
-  verificação independente (seção 5.4) e podem ser vistos no Digital com sondas.</p>
+  <div class="rotulo-bloco">Estados internos aferíveis</div>
+  <p>Para atender o requisito R8, a ALU exporta carry e overflow e o circuito tem um painel de
+  depuração com os sinais de forwarding, stall e desvio (seções 3.7 e 4.8). Essas saídas
+  foram acrescentadas sem alterar nenhuma ligação existente, o que foi conferido comparando o
+  netlist do circuito antes e depois (seção 4.8).</p>
 </div>
 
 <!-- ═══════════════════════════════ 2 ═══════════════════════════════ -->
@@ -343,27 +346,52 @@ PC + 4 a partir de EX/MEM.</p>
 
 <h2 id="s3-7">Observabilidade</h2>
 
-<p>O circuito exporta 25 saídas e duas sondas, agrupadas na Tabela 5. Elas cobrem o
-caminho de uma instrução do PC até a escrita e quatro registradores arquiteturais.</p>
+<p>O enunciado pede que os módulos sejam projetados para que seus estados internos possam
+ser aferidos, e dá como exemplo o carry de um somador. O projeto segue essa orientação em
+três frentes (Tabela 5):</p>
+
+<ol>
+  <li><strong>ALU.</strong> Além de <span class="mono">Result</span> e
+  <span class="mono">Zero</span>, a <span class="mono">ALU_32</span> exporta
+  <span class="mono">Carry</span> e <span class="mono">Overflow</span>. A soma e a subtração
+  são calculadas em 33 bits, e a subtração é feita como A + not(B) + 1, como num somador com
+  inversor na entrada B. Em <span class="mono">add</span>, <span class="mono">Carry</span> é o
+  carry-out do bit 31; em <span class="mono">sub</span>, vale 1 quando não há empréstimo, isto
+  é, quando A ≥ B sem sinal. <span class="mono">Overflow</span> indica estouro com sinal: na
+  soma, operandos de mesmo sinal com resultado de sinal oposto; na subtração, operandos de
+  sinais diferentes com resultado de sinal oposto ao de A. Nas demais operações, as duas
+  saídas ficam em zero.</li>
+  <li><strong>Unidades de controle de hazard.</strong> Os seletores
+  <span class="mono">ForwardA</span> e <span class="mono">ForwardB</span>, o
+  <span class="mono">PCWrite</span> e o flush de ID/EX da unidade de hazard, e o
+  <span class="mono">TakeBranch</span> e o destino da unidade de desvios já eram saídas dos
+  módulos; o circuito passou a levá-los a um painel de depuração (seção 4.8).</li>
+  <li><strong>Caminho de dados.</strong> As saídas que já existiam mostram o PC, a instrução
+  em IF/ID, os campos decodificados, as leituras do banco, as entradas e o resultado da ALU,
+  o dado lido da memória, o resultado em WB e os registradores x1 a x4. Cada memória tem a
+  sonda <span class="mono">DebugLoadData</span>, que mostra a palavra de qualquer endereço
+  posto em <span class="mono">LoadAddress</span>.</li>
+</ol>
 
 <table>
   <caption>Saídas de depuração do circuito principal, por estágio. É por elas que o
   operador acompanha a execução e que os testes embutidos conferem o resultado.</caption>
-  <thead><tr><th style="width:16%">Estágio</th><th>Saídas</th></tr></thead>
+  <thead><tr><th style="width:18%">Estágio</th><th>Saídas</th></tr></thead>
   <tbody>
     <tr><td>IF</td><td class="mono">PC, PCPlus4, Instruction, sonda DebugLoadData (IM)</td></tr>
     <tr><td>ID</td><td class="mono">IF_ID_PC, IF_ID_Instruction, ID_opcode, ID_rd, ID_rs1, ID_rs2, ID_funct3, ID_funct7, ID_Immediate, RF_ReadData1, RF_ReadData2</td></tr>
-    <tr><td>EX</td><td class="mono">DebugALU_A, ID_ALUControl, Result, Zero</td></tr>
+    <tr><td>ID (hazard)</td><td class="mono">DebugPCWrite, DebugHazardFlush</td></tr>
+    <tr><td>EX</td><td class="mono">DebugALU_A, ID_ALUControl, Result, Zero, DebugCarry, DebugOverflow</td></tr>
+    <tr><td>EX (hazard)</td><td class="mono">DebugForwardA, DebugForwardB, DebugTakeBranch, DebugTargetPC</td></tr>
     <tr><td>MEM</td><td class="mono">MEM_ALUResult, ReadData, sonda DebugLoadData (DM)</td></tr>
     <tr><td>WB</td><td class="mono">WB_ALUResult</td></tr>
     <tr><td>Banco</td><td class="mono">DebugX1, DebugX2, DebugX3, DebugX4</td></tr>
   </tbody>
 </table>
 
-<p>Ficam sem saída dedicada os seletores de forwarding, <span class="mono">PCWrite</span> e
-<span class="mono">TakeBranch</span>, além de carry e overflow, que a ALU não calcula em
-separado. A saída <span class="mono">ID_ALUControl</span> mostra o código de operação
-gerado em EX, apesar do prefixo.</p>
+<p>São 33 saídas e duas sondas. A saída <span class="mono">ID_ALUControl</span> mostra o
+código de operação gerado em EX, apesar do prefixo. Os seletores de forwarding valem 0
+(operando lido em ID), 1 (valor de MEM/WB) ou 2 (valor de EX/MEM).</p>
 
 <!-- ═══════════════════════════════ 4 ═══════════════════════════════ -->
 <h1 id="s4">Projeto do circuito</h1>
@@ -391,7 +419,7 @@ real do circuito.</p>
 
 <p>A Tabela 6 lista os módulos com o estágio e o tamanho de cada um. Fora deles, o circuito
 principal tem apenas três portas OU de 1 bit, que combinam o flush de desvio com os sinais
-da unidade de hazard.</p>
+da unidade de hazard, e os túneis que levam os sinais internos ao painel de depuração.</p>
 
 <table>
   <caption>Módulos Verilog e linhas de código. A divisão em blocos pequenos, de uma função
@@ -414,13 +442,13 @@ da unidade de hazard.</p>
     <tr><td>EX</td><td class="mono">ALUInputAMux_32</td><td class="c">13</td><td>PC na entrada A para <span class="mono">auipc</span></td></tr>
     <tr><td>EX</td><td class="mono">ALUSrcMux_32</td><td class="c">11</td><td>Registrador ou imediato na entrada B</td></tr>
     <tr><td>EX</td><td class="mono">ALUControl_32</td><td class="c">47</td><td>Código da operação a partir de ALUOp, opcode e funct</td></tr>
-    <tr><td>EX</td><td class="mono">ALU_32</td><td class="c">26</td><td>Oito operações e flag Zero</td></tr>
+    <tr><td>EX</td><td class="mono">ALU_32</td><td class="c">43</td><td>Oito operações, flag Zero e saídas Carry e Overflow</td></tr>
     <tr><td>EX</td><td class="mono">BranchJumpUnit_32</td><td class="c">51</td><td>Decisão e destino de desvios e saltos</td></tr>
     <tr><td>EX/MEM</td><td class="mono">EX_MEM_Register</td><td class="c">96</td><td>Resultado, dado do sw, rd e controle</td></tr>
     <tr><td>MEM</td><td class="mono">DataMemory_32</td><td class="c">51</td><td>256 palavras, escrita síncrona e carga externa</td></tr>
     <tr><td>MEM/WB</td><td class="mono">MEM_WB_Register</td><td class="c">77</td><td>Resultado, dado lido, PC, rd e controle</td></tr>
     <tr><td>WB</td><td class="mono">WriteBackMux_32</td><td class="c">18</td><td>ALU, memória ou PC + 4</td></tr>
-    <tr class="total"><td colspan="2">Total (23 arquivos)</td><td class="c">1018</td><td></td></tr>
+    <tr class="total"><td colspan="2">Total (23 arquivos)</td><td class="c">1035</td><td></td></tr>
   </tbody>
 </table>
 
@@ -497,7 +525,9 @@ escolhida para opcode do tipo R com <span class="mono">funct7 = 0100000</span>; 
 <p>Em <span class="mono">beq</span> e <span class="mono">bne</span>, o resultado da ALU não
 é usado: a comparação é feita pela <span class="mono">BranchJumpUnit_32</span>. Em
 <span class="mono">jal</span> e <span class="mono">jalr</span>, o valor escrito é PC + 4,
-calculado em WB. A Figura 5 mostra o estágio no Digital.</p>
+calculado em WB. As saídas <span class="mono">Carry</span> e
+<span class="mono">Overflow</span> não controlam nada no pipeline (o RV32I não tem flags);
+servem à depuração (seção 3.7). A Figura 5 mostra o estágio no Digital.</p>
 
 <figure>
   <img src="IMG_ESTEX">
@@ -557,6 +587,35 @@ de modo que o circuito abre em qualquer pasta que contenha os 23 arquivos. Além
 principal, o projeto inclui o <span class="mono">ALU_Test.dig</span>, que testa a ALU
 isolada.</p>
 
+<h2 id="s4-8">Saídas de depuração</h2>
+
+<p>Para exportar carry e overflow sem que os rótulos dos pinos se sobrepusessem, o bloco da
+ALU foi alargado; os fios de <span class="mono">Result</span> e
+<span class="mono">Zero</span> foram encurtados até os pinos novos, e a saída
+<span class="mono">Zero</span> mudou de lugar (Figura 8). Os sinais internos chegam ao
+painel por túneis do Digital, pequenos triângulos com um nome, ligados diretamente aos
+pinos dos módulos (Figura 9). Assim o painel fica fora do desenho principal e nenhum fio
+novo atravessa o datapath.</p>
+
+<p>Mudanças no desenho de um circuito com 681 fios podem criar ou desfazer ligações sem que
+se perceba. Para descartar isso, o netlist do circuito foi extraído antes e depois das
+mudanças (seção 5.4) e comparado. As 98 redes originais continuam com os mesmos pinos;
+seis delas ganharam apenas a saída de depuração correspondente, e surgiram duas redes novas,
+as de <span class="mono">Carry</span> e <span class="mono">Overflow</span>.</p>
+
+<figure>
+  <img src="IMG_DBGALU" style="width:75%">
+  <figcaption>ALU com as saídas <span class="mono">Carry</span> e
+  <span class="mono">Overflow</span>, ligadas por túneis ao painel. Mostra o exemplo citado
+  pelo enunciado atendido no próprio módulo.</figcaption>
+</figure>
+
+<figure>
+  <img src="IMG_DBGPAINEL" style="width:55%">
+  <figcaption>Painel de depuração, à esquerda do circuito. Reúne num só lugar os sinais que
+  explicam por que o pipeline encaminhou, parou ou desviou num dado ciclo.</figcaption>
+</figure>
+
 <!-- ═══════════════════════════════ 5 ═══════════════════════════════ -->
 <h1 id="s5">Verificação</h1>
 
@@ -567,9 +626,10 @@ isolada.</p>
 <ol>
   <li><strong>Módulos isolados.</strong> Testbenches Icarus da ALU e do banco de
   registradores, e o <span class="mono">ALU_Test.dig</span> com vetores no Digital.</li>
-  <li><strong>CPU no Digital.</strong> 34 casos de teste embutidos no
+  <li><strong>CPU no Digital.</strong> 35 casos de teste embutidos no
   <span class="mono">CPU_RISCV.dig</span>, que carregam um programa, executam e conferem os
-  registradores <span class="mono">x1</span> a <span class="mono">x4</span>.</li>
+  registradores <span class="mono">x1</span> a <span class="mono">x4</span> e, em um deles,
+  as saídas de depuração ciclo a ciclo.</li>
   <li><strong>CPU contra um modelo de referência.</strong> O circuito do Digital convertido
   em Verilog e simulado no Icarus, com o estado arquitetural inteiro comparado a um modelo
   em Python, em programas dirigidos e aleatórios.</li>
@@ -577,13 +637,14 @@ isolada.</p>
 
 <h2 id="s5-2">Testes de módulo</h2>
 
-<p>O testbench da ALU confere as oito operações e a flag Zero em onze casos, incluindo
-estouro na soma, subtração com resultado negativo, deslocamento por valor maior que 31
-(que usa só os cinco bits menos significativos) e código de operação inválido. O do banco
+<p>O testbench da ALU confere as oito operações, a flag Zero e as saídas Carry e Overflow
+em 14 casos, incluindo carry na soma, overflow positivo e negativo, subtração com e sem
+empréstimo, deslocamento por valor maior que 31 (que usa só os cinco bits menos
+significativos) e código de operação inválido. O do banco
 de registradores confere escrita, <span class="mono">x0</span> fixo em zero, bypass WB →
 ID, ausência de escrita com <span class="mono">Enable = 0</span> e reset. Os dois passam
-no Icarus Verilog 12.0. O <span class="mono">ALU_Test.dig</span> repete as oito operações
-em 49 vetores no próprio Digital, e também passa.</p>
+no Icarus Verilog 12.0. O <span class="mono">ALU_Test.dig</span> confere as oito operações,
+Zero, Carry e Overflow em 73 vetores no próprio Digital, e também passa.</p>
 
 <h2 id="s5-3">Testes embutidos no Digital</h2>
 
@@ -594,7 +655,7 @@ de clock e a conferência de <span class="mono">DebugX1</span> a
 <span class="mono">DebugX4</span>. Como o programa entra pela interface de carga, todos os
 casos exercitam também o requisito R4, e nenhum depende do
 <span class="mono">program.hex</span>. Os valores esperados saem do modelo de referência da
-seção 5.4. A Tabela 10 resume os grupos; o Anexo B lista os 34 casos.</p>
+seção 5.4. A Tabela 10 resume os grupos; o Anexo B lista os 35 casos.</p>
 
 <table>
   <caption>Casos de teste embutidos no circuito principal, executados pela linha de comando
@@ -605,7 +666,8 @@ seção 5.4. A Tabela 10 resume os grupos; o Anexo B lista os 34 casos.</p>
     <tr><td>Hazards e casos de borda</td><td class="c">19</td><td>Cadeias de forwarding, load-use para ALU, sw, base e desvio, laço, call/ret, imediatos negativos, x0</td><td class="c">19/19</td></tr>
     <tr><td>Pausa e carga</td><td class="c">1</td><td>Pausa no meio da execução, cinco pulsos de clock com PC congelado, carga de IM e DM, retomada</td><td class="c">1/1</td></tr>
     <tr><td>Reset</td><td class="c">1</td><td>Reset no meio do programa e reexecução com a memória de instruções preservada</td><td class="c">1/1</td></tr>
-    <tr class="total"><td>Total</td><td class="c">34</td><td></td><td class="c">34/34</td></tr>
+    <tr><td>Sinais de depuração</td><td class="c">1</td><td>Carry, overflow, forwarding, stall e desvio conferidos ciclo a ciclo (seção 5.6)</td><td class="c">1/1</td></tr>
+    <tr class="total"><td>Total</td><td class="c">35</td><td></td><td class="c">35/35</td></tr>
   </tbody>
 </table>
 
@@ -646,7 +708,7 @@ aritmético, 5 078 <span class="mono">lw</span>, 4 640 <span class="mono">sw</sp
 desvios, 3 936 <span class="mono">auipc</span>, 2 889 <span class="mono">jalr</span>, 2 107
 <span class="mono">jal</span> e 1 092 <span class="mono">lui</span>.</p>
 
-<p>O mesmo ambiente gerou a Figura 8, que mostra a ocupação do pipeline ciclo a ciclo num
+<p>O mesmo ambiente gerou a Figura 10, que mostra a ocupação do pipeline ciclo a ciclo num
 programa curto. As células foram reconstruídas a partir dos sinais reais do circuito (PC,
 <span class="mono">PCWrite</span> e <span class="mono">TakeBranch</span>), e a reconstrução
 foi conferida, em cada ciclo, contra o PC guardado no registrador ID/EX.</p>
@@ -664,10 +726,10 @@ foi conferida, em cada ciclo, contra o PC guardado no registrador ID/EX.</p>
 
 <p>Além dos testes automáticos, a carga foi conferida manualmente no Digital. Na memória de
 instruções, uma palavra gravada com a CPU pausada aparece na sonda
-<span class="mono">DebugLoadData</span> sem nenhum pulso de clock (Figura 9). Na memória de
+<span class="mono">DebugLoadData</span> sem nenhum pulso de clock (Figura 11). Na memória de
 dados, o valor 42 gravado no endereço 0 aparece como <span class="mono">0x2A</span>; mudar
 <span class="mono">LoadData_DM</span> para 15 sem novo pulso não altera a palavra, e o PC
-fica parado enquanto <span class="mono">Enable = 0</span> (Figura 10).</p>
+fica parado enquanto <span class="mono">Enable = 0</span> (Figura 12).</p>
 
 <figure>
   <img src="IMG_CARGAIM">
@@ -688,7 +750,7 @@ gravada no endereço <span class="mono">0x14</span> e o valor
 <span class="mono">Enable = 1</span> foi ignorada, e o reset zerou PC, registradores e
 memória de dados, mantendo a memória de instruções.</p>
 
-<p>A Figura 11 mostra o resultado do programa de regressão
+<p>A Figura 13 mostra o resultado do programa de regressão
 (<span class="mono">addi</span>, <span class="mono">sw</span>, <span class="mono">lw</span>,
 <span class="mono">add</span>) no Digital: <span class="mono">x1 = x2 = 0x2A</span> e
 <span class="mono">x3 = 0x54</span>, sem NOPs entre instruções dependentes.</p>
@@ -707,35 +769,54 @@ foram injetados de propósito, um de cada vez, e as duas baterias foram rodadas 
 <table>
   <caption>Defeitos injetados e quantos testes cada um derrubou. Todos foram detectados
   pelas duas baterias.</caption>
-  <thead><tr><th style="width:36%">Defeito</th><th class="c">Digital (34 casos)</th><th class="c">Icarus (200 aleatórios, semente 3)</th></tr></thead>
+  <thead><tr><th style="width:36%">Defeito</th><th class="c">Digital (35 casos)</th><th class="c">Icarus (200 aleatórios, semente 3)</th></tr></thead>
   <tbody>
-    <tr><td>Forwarding EX/MEM desligado</td><td class="c">24 falham</td><td class="c">170 falham</td></tr>
-    <tr><td>Stall de load-use desligado</td><td class="c">4 falham</td><td class="c">14 falham</td></tr>
+    <tr><td>Forwarding EX/MEM desligado</td><td class="c">25 falham</td><td class="c">170 falham</td></tr>
+    <tr><td>Stall de load-use desligado</td><td class="c">5 falham</td><td class="c">14 falham</td></tr>
     <tr><td>Bypass WB → ID desligado</td><td class="c">8 falham</td><td class="c">75 falham</td></tr>
   </tbody>
 </table>
 
 <p>O stall de load-use é o defeito mais difícil de pegar, porque só aparece quando um
 <span class="mono">lw</span> é seguido imediatamente por uma instrução que lê o destino. Os
-quatro casos que o detectam no Digital foram escritos para essa situação.</p>
+cinco casos que o detectam no Digital foram escritos para essa situação.</p>
+
+<p>O caso <span class="mono">d_sinais_de_depuracao</span> confere as saídas novas em ciclos
+escolhidos de um programa curto (Tabela 13). Os valores esperados foram deduzidos da
+estrutura do pipeline e conferidos no Icarus antes de entrar no teste. Com o carry da ALU
+forçado a zero de propósito, esse caso e o teste da ALU falham, o que mostra que as saídas
+de depuração são de fato verificadas.</p>
+
+<table>
+  <caption>Sinais de depuração esperados no caso d_sinais_de_depuracao, contados em bordas de
+  clock depois de Enable = 1. Mostram, no próprio circuito, os eventos da Figura 10.</caption>
+  <thead><tr><th class="c" style="width:8%">Ciclo</th><th style="width:30%">Instrução em EX (ou ID)</th><th>Sinais conferidos</th></tr></thead>
+  <tbody>
+    <tr><td class="c">4</td><td class="mono">add x3, x1, x2</td><td>Carry = 1 (0xFFFFFFFF + 1), Overflow = 0, ForwardA = 1 (x1 de MEM/WB), ForwardB = 2 (x2 de EX/MEM)</td></tr>
+    <tr><td class="c">6</td><td class="mono">add x4, x4, x4</td><td>x4 = 0x80000000: Carry = 1, Overflow = 1, ForwardA = ForwardB = 2</td></tr>
+    <tr><td class="c">7</td><td class="mono">add x2, x1, x1 (em ID)</td><td>lw x1 em EX: PCWrite = 0, flush de ID/EX = 1 (stall)</td></tr>
+    <tr><td class="c">9</td><td class="mono">add x2, x1, x1</td><td>ForwardA = ForwardB = 1: o valor do load chega por MEM/WB</td></tr>
+    <tr><td class="c">10</td><td class="mono">beq x0, x0, +8</td><td>TakeBranch = 1, TargetPC = 0x24</td></tr>
+  </tbody>
+</table>
 
 <!-- ═══════════════════════════════ 6 ═══════════════════════════════ -->
 <h1 id="s6">Resultados</h1>
 
-<p>A Tabela 13 retoma os requisitos da Tabela 1.</p>
+<p>A Tabela 14 retoma os requisitos da Tabela 1.</p>
 
 <table>
   <caption>Atendimento dos requisitos, com a evidência de cada um.</caption>
   <thead><tr><th class="c" style="width:7%">#</th><th style="width:43%">Como foi atendido</th><th>Evidência</th><th class="c" style="width:11%">Situação</th></tr></thead>
   <tbody>
-    <tr><td class="c">R1</td><td>Cinco estágios e quatro registradores de pipeline; diferenças em relação à Figura 4.66 na seção 3.1</td><td>Figura 8; seção 5</td><td class="c">Atendido</td></tr>
-    <tr><td class="c">R2</td><td>23 módulos Verilog como componentes externos; do Digital, só três portas OU de 1 bit</td><td>Figura 2; Tabela 6</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R1</td><td>Cinco estágios e quatro registradores de pipeline; diferenças em relação à Figura 4.66 na seção 3.1</td><td>Figura 10; seção 5</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R2</td><td>23 módulos Verilog como componentes externos; de lógica do Digital, só três portas OU de 1 bit</td><td>Figura 2; Tabela 6</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R3</td><td>Duas memórias Verilog de 256 palavras, uma palavra por ciclo</td><td>Seção 3.2</td><td class="c">Atendido</td></tr>
-    <tr><td class="c">R4</td><td>Interface LoadWrite, LoadAddress e LoadData por memória, sem clock</td><td>34 casos no Digital; Figuras 9 e 10</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R4</td><td>Interface LoadWrite, LoadAddress e LoadData por memória, sem clock</td><td>35 casos no Digital; Figuras 11 e 12</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R5</td><td>Enable congela PC, pipeline, banco e escritas; carga só com Enable = 0</td><td>Caso p_pausa_e_carga; 150/150 com pausas</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R6</td><td>Reset assíncrono com prioridade</td><td>Caso r_reset</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R7</td><td>As 21 instruções, sem modo supervisor</td><td>Anexos A e B; 800/800 aleatórios</td><td class="c">Atendido</td></tr>
-    <tr><td class="c">R8</td><td>25 saídas e duas sondas; sem carry, overflow nem sinais de hazard exportados</td><td>Tabela 5</td><td class="c">Parcial</td></tr>
+    <tr><td class="c">R8</td><td>ALU exporta carry e overflow; forwarding, stall e desvio no painel de depuração; 33 saídas e duas sondas</td><td>Tabela 5; Figuras 8 e 9; caso d_sinais_de_depuracao</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R9</td><td>Este relatório</td><td>Seção 1.2 (premissas) e seção 4</td><td class="c">Atendido</td></tr>
   </tbody>
 </table>
@@ -749,17 +830,18 @@ custa um ciclo e cada desvio ou salto tomado custa dois.</p>
 
 <p>O grupo implementou no Digital uma CPU RV32I de cinco estágios que executa as 21
 instruções do enunciado com forwarding, stall de load-use e flush de desvios, além de
-memórias separadas com carga assíncrona, pausa global e reset. O circuito passou nos 34
+memórias separadas com carga assíncrona, pausa global e reset. O circuito passou nos 35
 casos embutidos no Digital e, convertido em Verilog a partir do próprio
 <span class="mono">.dig</span>, produziu o mesmo estado arquitetural que o modelo de
 referência em 800 programas aleatórios e em 150 programas com pausas.</p>
 
-<p>Três melhorias ficam como continuação natural. A primeira é exportar carry e overflow da
-ALU e os sinais de forwarding, stall e flush, completando o requisito R8. A segunda é
-dividir o circuito principal em subcircuitos por estágio, para que o desenho no Digital
-tenha a mesma legibilidade da Figura 1. A terceira é levar a decisão de
-<span class="mono">jal</span> para ID, onde o destino já é conhecido, reduzindo o custo do
-salto incondicional de dois ciclos para um.</p>
+<p>Os estados internos que explicam o comportamento do pipeline (carry e overflow da ALU,
+seletores de forwarding, stall e decisão de desvio) estão expostos no circuito e verificados
+pelos testes. Duas melhorias ficam como continuação natural. A primeira é dividir o circuito
+principal em subcircuitos por estágio, para que o desenho no Digital tenha a mesma
+legibilidade da Figura 1. A segunda é levar a decisão de <span class="mono">jal</span> para
+ID, onde o destino já é conhecido, reduzindo o custo do salto incondicional de dois ciclos
+para um.</p>
 
 <!-- ═══════════════════════════════ REFERÊNCIAS ═══════════════════════════════ -->
 <h1 id="referencias" class="sem-numero centro">Referências</h1>
@@ -818,10 +900,11 @@ Icarus.</p>
 
 <h1 id="anexoB">Casos de teste embutidos no Digital</h1>
 
-<p>Os 34 casos do <span class="mono">CPU_RISCV.dig</span>, na ordem em que o Digital os
+<p>Os 35 casos do <span class="mono">CPU_RISCV.dig</span>, na ordem em que o Digital os
 executa. Os prefixos indicam o grupo: <span class="mono">g_</span> programas do grupo,
 <span class="mono">h_</span> hazards e bordas, <span class="mono">p_</span> pausa,
-<span class="mono">r_</span> reset. Todos passaram em 12/11/2026.</p>
+<span class="mono">r_</span> reset, <span class="mono">d_</span> sinais de depuração. Todos
+passaram em 12/11/2026.</p>
 
 <table>
   <caption>Casos de hazard, borda, pausa e reset, com o ponto que cada um exercita.</caption>
@@ -849,6 +932,7 @@ executa. Os prefixos indicam o grupo: <span class="mono">g_</span> programas do 
     <tr><td class="mono">h_dependencia_dupla_rs1_rs2</td><td>Mesmo registrador nas duas fontes, com forwarding nas duas entradas</td></tr>
     <tr><td class="mono">p_pausa_e_carga</td><td>Pausa após quatro ciclos, cinco pulsos com PC congelado em 0x10, carga de IM e DM, retomada</td></tr>
     <tr><td class="mono">r_reset</td><td>Reset no meio do programa: PC e registradores voltam a zero e o programa reexecuta</td></tr>
+    <tr><td class="mono">d_sinais_de_depuracao</td><td>Carry, overflow, forwarding, stall e desvio ciclo a ciclo (Tabela 13)</td></tr>
   </tbody>
 </table>
 
@@ -867,7 +951,7 @@ iverilog -o rf_tb ../RegisterFile_32.v RegisterFile_32_tb.v &amp;&amp; vvp rf_tb
 <pre>cd verificacao
 ./rodar.sh                     # 14 + 19 + 800 + 150 programas, cerca de 30 s
 python3 mutantes.py            # defeitos injetados da Tabela 12
-python3 diagrama_pipeline.py   # Figura 8
+python3 diagrama_pipeline.py   # Figura 10
 python3 diagrama_blocos.py     # Figura 1</pre>
 
 </div>
@@ -879,7 +963,8 @@ python3 diagrama_blocos.py     # Figura 1</pre>
 <span class="mono">testbenches/</span>, <span class="mono">configurar.py</span>,
 <span class="mono">testar-tudo.sh</span> e <span class="mono">README.md</span>), pasta
 <span class="mono">verificacao/</span> com os scripts da seção 5.4, e
-<span class="mono">figuras/</span>. As Figuras 3 a 7 e 9 a 11 são capturas de tela do
-Digital feitas pelo grupo durante o desenvolvimento; as Figuras 1, 2 e 8 foram geradas a
-partir do circuito final. Todos os números das seções 5 e 6 foram obtidos nas execuções de
+<span class="mono">figuras/</span>. As Figuras 3 a 7 e 11 a 13 são capturas de tela do
+Digital feitas pelo grupo durante o desenvolvimento, antes do acréscimo das saídas de
+depuração (que só alargaram a ALU, moveram a saída Zero e acrescentaram túneis); as
+Figuras 1, 2, 8, 9 e 10 foram geradas a partir do circuito final. Todos os números das seções 5 e 6 foram obtidos nas execuções de
 12/11/2026 e podem ser regenerados com os comandos do Anexo C.</p>
