@@ -17,10 +17,13 @@ module InstructionMemory_32 (
 
     reg [31:0] memory [0:255];
 
-    // Carregamento inicial do programa
+    // Carregamento inicial do programa.
+    // O Digital compila e roda o Verilog numa pasta temporaria, entao o
+    // caminho precisa ser absoluto. Rode "python3 configurar.py" nesta pasta
+    // para apontar para o program.hex ao lado deste arquivo.
     initial begin
         $readmemh(
-            "/Users/kellysoares/Documents/Faculdade/arqComp/RICV_entrega/program.hex",
+            "program.hex",
             memory
         );
     end
