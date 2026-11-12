@@ -15,14 +15,23 @@ Como funciona:
 4. Os testbenches (`tb*.v`) rodam a CPU e gravam o estado final; os scripts `t_*.py`
    comparam com o modelo.
 
-Requisitos: Python 3, Icarus Verilog 11 ou 12, matplotlib (só para as figuras).
+Requisitos: Python 3, Icarus Verilog 11 ou 12; para as figuras, matplotlib, Pillow,
+`rsvg-convert` e o Digital (Java).
 
 ```sh
 ./rodar.sh                 # tudo, cerca de 30 s
 python3 mutantes.py        # injeta 3 defeitos e mede quantos testes cada um derruba
-python3 diagrama_pipeline.py   # regenera ../figuras/pipeline-hazards.svg
-python3 diagrama_blocos.py     # regenera ../figuras/diagrama-blocos.svg
+python3 diagrama_blocos.py     # Figura 1 (../figuras/diagrama-blocos.svg)
+export DIGITAL=/caminho/para/Digital.jar
+python3 figuras_circuito.py    # Figuras 2 a 8: exporta o .dig em SVG, pinta os estágios e recorta
+python3 diagrama_pipeline.py   # Figura 9 (../figuras/pipeline-hazards.svg)
+python3 figuras_simulacao.py   # Figuras 10 e 11: valores simulados pelo próprio Digital
 ```
+
+`figuras_simulacao.py` monta cada cenário como um caso de teste temporário em que todas as
+saídas esperadas são "X", menos a última linha, que pede um valor impossível; ao falhar, o
+Digital imprime a tabela inteira com os valores simulados, e é essa tabela que vira o
+diagrama de tempo. `casos_digital.py` tem as funções que escrevem as linhas dos casos.
 
 | Script | O que testa |
 |---|---|

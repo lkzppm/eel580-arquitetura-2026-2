@@ -30,23 +30,21 @@
 
   "imagens": {
     "IMG_BLOCOS": "figuras/diagrama-blocos.svg",
-    "IMG_CIRCUITO": "figuras/cpu-completa.svg",
-    "IMG_ESTIF": "figuras/digital-estagio-if.png",
-    "IMG_ESTID": "figuras/digital-estagio-id.png",
-    "IMG_ESTEX": "figuras/digital-estagio-ex.png",
-    "IMG_ESTMW": "figuras/digital-estagio-mem-wb.png",
-    "IMG_REGPIPE": "figuras/digital-registradores-pipeline.png",
-    "IMG_CARGAIM": "figuras/digital-carga-im.png",
-    "IMG_CARGADM": "figuras/digital-carga-dm.png",
-    "IMG_REGRESS": "figuras/digital-regressao-registradores.png",
-    "IMG_PIPE": "figuras/pipeline-hazards.svg",
+    "IMG_ESTAGIOS": "figuras/cpu-estagios.png",
+    "IMG_RECIF": "figuras/recorte-if.svg",
+    "IMG_RECID": "figuras/recorte-id.svg",
+    "IMG_RECEX": "figuras/recorte-ex.svg",
+    "IMG_RECMW": "figuras/recorte-mem-wb.svg",
     "IMG_DBGALU": "figuras/alu-depuracao.svg",
-    "IMG_DBGPAINEL": "figuras/painel-depuracao.svg"
+    "IMG_DBGPAINEL": "figuras/painel-depuracao.svg",
+    "IMG_PIPE": "figuras/pipeline-hazards.svg",
+    "IMG_SIMPAUSA": "figuras/sim-pausa-carga.svg",
+    "IMG_SIMREGR": "figuras/sim-regressao.svg"
   }
 }
 </script>
 
-<style>caption, th, td { hyphens: manual; } td.mono, td .mono { font-size: 9pt; }</style>
+<style>caption, th, td, .mono { hyphens: manual; } td.mono, td .mono { font-size: 9pt; }</style>
 
 <nav class="sumario">
   <h1 class="sem-numero">Sumário</h1>
@@ -79,7 +77,7 @@
     <li class="n2"><a href="#s5-2"><span>5.2 Testes de módulo</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s5-3"><span>5.3 Testes embutidos no Digital</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s5-4"><span>5.4 Verificação independente com modelo de referência</span><span class="pontos"></span></a></li>
-    <li class="n2"><a href="#s5-5"><span>5.5 Pausa e carga assíncrona</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-5"><span>5.5 Pausa, carga assíncrona e regressão no Digital</span><span class="pontos"></span></a></li>
     <li class="n2"><a href="#s5-6"><span>5.6 Poder de detecção dos testes</span><span class="pontos"></span></a></li>
     <li><a href="#s6"><span>6. RESULTADOS</span><span class="pontos"></span></a></li>
     <li><a href="#s7"><span>7. CONCLUSÃO</span><span class="pontos"></span></a></li>
@@ -411,10 +409,13 @@ real do circuito.</p>
 </figure>
 
 <figure>
-  <img src="IMG_CIRCUITO">
-  <figcaption>Circuito completo exportado pelo Digital em SVG. Mostra que todo o datapath é
-  composto de componentes externos Verilog, três portas OU e as entradas e saídas de
-  depuração, sem blocos aritméticos do Digital.</figcaption>
+  <img src="IMG_ESTAGIOS" style="height:21.5cm; width:auto">
+  <figcaption>Circuito completo, exportado pelo Digital a partir do
+  <span class="mono">CPU_RISCV.dig</span> final e girado para caber na página, com cada módulo
+  pintado com a cor do seu estágio: IF em azul, ID em verde, EX em amarelo, MEM em laranja,
+  WB em rosa e registradores de pipeline em cinza. Mostra onde cada estágio está no desenho
+  e que o datapath é feito só de módulos Verilog, três portas OU e as saídas de
+  depuração.</figcaption>
 </figure>
 
 <p>A Tabela 6 lista os módulos com o estágio e o tamanho de cada um. Fora deles, o circuito
@@ -462,10 +463,11 @@ atualize o PC mesmo que a unidade de hazard esteja pedindo stall no mesmo ciclo.
 <span class="mono">NextPCMux_32</span> escolhe o próximo endereço (Figura 3).</p>
 
 <figure>
-  <img src="IMG_ESTIF">
-  <figcaption>Estágio IF no Digital: PC, somador, seleção do próximo PC, memória de
-  instruções com as entradas de carga e o registrador IF/ID. Aparece aqui para ligar a
-  descrição do texto aos componentes do circuito.</figcaption>
+  <img src="IMG_RECIF">
+  <figcaption>Região do estágio IF no circuito: <span class="mono">ProgramCounter_32</span>,
+  <span class="mono">NextPCMux_32</span>, <span class="mono">PC_Adder_32</span> e memória de
+  instruções com as entradas de carga, além do registrador IF/ID. A unidade de desvios, de
+  EX, fica ao lado porque fornece o destino ao <span class="mono">NextPCMux_32</span>.</figcaption>
 </figure>
 
 <h2 id="s4-3">Decodificação (ID)</h2>
@@ -491,9 +493,10 @@ registradores é lido nesse estágio e escrito em WB (Figura 4).</p>
 </table>
 
 <figure>
-  <img src="IMG_ESTID">
-  <figcaption>Estágio ID no Digital, com decodificador, gerador de imediatos, unidade de
-  controle e banco de registradores destacados.</figcaption>
+  <img src="IMG_RECID">
+  <figcaption>Região do estágio ID: decodificador, gerador de imediatos, unidade de controle e
+  unidade de detecção de hazard, com os registradores IF/ID e ID/EX. O banco de
+  registradores, também de ID, aparece na Figura 5.</figcaption>
 </figure>
 
 <h2 id="s4-4">Execução (EX)</h2>
@@ -527,12 +530,13 @@ escolhida para opcode do tipo R com <span class="mono">funct7 = 0100000</span>; 
 <span class="mono">jal</span> e <span class="mono">jalr</span>, o valor escrito é PC + 4,
 calculado em WB. As saídas <span class="mono">Carry</span> e
 <span class="mono">Overflow</span> não controlam nada no pipeline (o RV32I não tem flags);
-servem à depuração (seção 3.7). A Figura 5 mostra o estágio no Digital.</p>
+servem à depuração (seção 3.7). A Figura 5 mostra a região do estágio no circuito.</p>
 
 <figure>
-  <img src="IMG_ESTEX">
-  <figcaption>Estágio EX no Digital: unidade de desvios, multiplexadores de forwarding e de
-  operandos, controle da ALU, ALU e unidade de forwarding.</figcaption>
+  <img src="IMG_RECEX">
+  <figcaption>Região do estágio EX: multiplexadores de forwarding e de operandos, ALU e unidade
+  de forwarding. O banco de registradores (ID) fica nessa região do desenho; a unidade de
+  desvios aparece na Figura 3 e o <span class="mono">ALUControl_32</span>, na Figura 6.</figcaption>
 </figure>
 
 <h2 id="s4-5">Memória (MEM) e escrita (WB)</h2>
@@ -543,16 +547,17 @@ do <span class="mono">sw</span>, já encaminhado em EX. Em WB, o
 da ALU, o dado lido ou PC + 4 (Figura 6).</p>
 
 <figure>
-  <img src="IMG_ESTMW">
-  <figcaption>Estágios MEM e WB no Digital: registrador EX/MEM, memória de dados com a
-  interface de carga, registrador MEM/WB e multiplexador de escrita.</figcaption>
+  <img src="IMG_RECMW">
+  <figcaption>Região dos estágios MEM e WB: registrador EX/MEM, memória de dados com a
+  interface de carga, registrador MEM/WB e multiplexador de escrita. O
+  <span class="mono">ALUControl_32</span>, de EX, fica no canto superior direito.</figcaption>
 </figure>
 
 <h2 id="s4-6">Registradores de pipeline</h2>
 
 <p>Os quatro registradores são módulos próprios, com reset assíncrono,
-<span class="mono">Enable</span> e flush síncrono. A Tabela 9 lista o que cada um guarda; a
-Figura 7 mostra onde estão no circuito.</p>
+<span class="mono">Enable</span> e flush síncrono. A Tabela 9 lista o que cada um guarda; na
+Figura 2 eles aparecem em cinza.</p>
 
 <table>
   <caption>Conteúdo dos registradores de pipeline. A largura total mostra quanto estado
@@ -570,17 +575,14 @@ Figura 7 mostra onde estão no circuito.</p>
 <span class="mono">MEM_WBFlush</span>, entradas manuais mantidas para depuração. Em operação
 normal e em todos os testes elas ficam em zero.</p>
 
-<figure>
-  <img src="IMG_REGPIPE">
-  <figcaption>Os quatro registradores de pipeline destacados no circuito.</figcaption>
-</figure>
 
 <h2 id="s4-7">Organização dos arquivos no Digital</h2>
 
 <p>A hierarquia do projeto está nos módulos Verilog: cada bloco tem uma função e uma
 interface pequenas, e pode ser testado sozinho (seção 5.2). No Digital, o
 <span class="mono">CPU_RISCV.dig</span> é um único plano, sem subcircuitos por estágio.
-Para acompanhar o fluxo, a Figura 1 é mais útil que o circuito.</p>
+Para acompanhar o fluxo, a Figura 1 é mais útil que o circuito; a Figura 2 mostra onde cada
+estágio ficou no desenho.</p>
 
 <p>Os componentes externos referenciam os <span class="mono">.v</span> por caminho relativo,
 de modo que o circuito abre em qualquer pasta que contenha os 23 arquivos. Além do circuito
@@ -592,16 +594,17 @@ isolada.</p>
 <p>Para exportar carry e overflow sem que os rótulos dos pinos se sobrepusessem, o bloco da
 ALU foi alargado; os fios de <span class="mono">Result</span> e
 <span class="mono">Zero</span> foram encurtados até os pinos novos, e a saída
-<span class="mono">Zero</span> mudou de lugar (Figura 8). Os sinais internos chegam ao
+<span class="mono">Zero</span> mudou de lugar (Figura 7). Os sinais internos chegam ao
 painel por túneis do Digital, pequenos triângulos com um nome, ligados diretamente aos
-pinos dos módulos (Figura 9). Assim o painel fica fora do desenho principal e nenhum fio
+pinos dos módulos (Figura 8). Assim o painel fica fora do desenho principal e nenhum fio
 novo atravessa o datapath.</p>
 
 <p>Mudanças no desenho de um circuito com 681 fios podem criar ou desfazer ligações sem que
 se perceba. Para descartar isso, o netlist do circuito foi extraído antes e depois das
-mudanças (seção 5.4) e comparado. As 98 redes originais continuam com os mesmos pinos;
-seis delas ganharam apenas a saída de depuração correspondente, e surgiram duas redes novas,
-as de <span class="mono">Carry</span> e <span class="mono">Overflow</span>.</p>
+mudanças (seção 5.4) e comparado. Das 98 redes originais, 92 continuam com exatamente os
+mesmos pinos e seis ganharam apenas a saída de depuração correspondente; nenhuma perdeu
+ligação. Surgiram duas redes novas, as de <span class="mono">Carry</span> e
+<span class="mono">Overflow</span>.</p>
 
 <figure>
   <img src="IMG_DBGALU" style="width:75%">
@@ -708,7 +711,7 @@ aritmético, 5 078 <span class="mono">lw</span>, 4 640 <span class="mono">sw</sp
 desvios, 3 936 <span class="mono">auipc</span>, 2 889 <span class="mono">jalr</span>, 2 107
 <span class="mono">jal</span> e 1 092 <span class="mono">lui</span>.</p>
 
-<p>O mesmo ambiente gerou a Figura 10, que mostra a ocupação do pipeline ciclo a ciclo num
+<p>O mesmo ambiente gerou a Figura 9, que mostra a ocupação do pipeline ciclo a ciclo num
 programa curto. As células foram reconstruídas a partir dos sinais reais do circuito (PC,
 <span class="mono">PCWrite</span> e <span class="mono">TakeBranch</span>), e a reconstrução
 foi conferida, em cada ciclo, contra o PC guardado no registrador ID/EX.</p>
@@ -722,43 +725,55 @@ foi conferida, em cada ciclo, contra o PC guardado no registrador ID/EX.</p>
   pelo caminho EX/MEM, é tomado e descarta as duas instruções seguintes.</figcaption>
 </figure>
 
-<h2 id="s5-5">Pausa e carga assíncrona</h2>
+<h2 id="s5-5">Pausa, carga assíncrona e regressão no Digital</h2>
 
-<p>Além dos testes automáticos, a carga foi conferida manualmente no Digital. Na memória de
-instruções, uma palavra gravada com a CPU pausada aparece na sonda
-<span class="mono">DebugLoadData</span> sem nenhum pulso de clock (Figura 11). Na memória de
-dados, o valor 42 gravado no endereço 0 aparece como <span class="mono">0x2A</span>; mudar
-<span class="mono">LoadData_DM</span> para 15 sem novo pulso não altera a palavra, e o PC
-fica parado enquanto <span class="mono">Enable = 0</span> (Figura 12).</p>
+<p>As Figuras 10 e 11 são diagramas de tempo com valores simulados pelo próprio Digital no
+circuito final. Para obtê-los, cada cenário foi escrito como um caso de teste em que todas
+as saídas são "qualquer valor", menos uma linha final que pede um valor impossível de
+propósito; ao falhar, o Digital imprime a tabela com tudo o que simulou, e essa tabela foi
+desenhada. O script <span class="mono">verificacao/figuras_simulacao.py</span> refaz as
+duas figuras.</p>
+
+<p>Na Figura 10, o programa roda quatro ciclos e é pausado com
+<span class="mono">Enable = 0</span>. Durante a pausa há três pulsos de clock, uma escrita
+na memória de instruções (a instrução <span class="mono">addi x4, x0, 0x55</span> no
+endereço <span class="mono">0x24</span>) e uma na memória de dados (o valor
+<span class="mono">0x2A</span> no endereço 8), as duas sem clock. O PC fica em
+<span class="mono">0x10</span> e os registradores não mudam durante toda a pausa. Depois da
+retomada, o programa termina com <span class="mono">x1 = 4</span>; o
+<span class="mono">lw</span> lê <span class="mono">0x2A</span> para
+<span class="mono">x3</span>, e a instrução gravada durante a pausa executa e deixa
+<span class="mono">x4 = 0x55</span>.</p>
 
 <figure>
-  <img src="IMG_CARGAIM">
-  <figcaption>Carga assíncrona na memória de instruções com a CPU pausada.</figcaption>
+  <img src="IMG_SIMPAUSA">
+  <figcaption>Pausa com carga assíncrona das duas memórias, simulada no Digital. A faixa
+  marcada é o intervalo com Enable = 0: há pulsos de clock e escritas nas memórias, mas o PC
+  e os registradores não mudam.</figcaption>
 </figure>
+
+<p>A Figura 11 mostra o programa de regressão (<span class="mono">addi</span>,
+<span class="mono">sw</span>, <span class="mono">lw</span>, <span class="mono">add</span>)
+com as saídas de depuração. No passo 4, o <span class="mono">sw</span> recebe
+<span class="mono">x1</span> pelo caminho EX/MEM (<span class="mono">ForwardB = 2</span>);
+no passo 5, <span class="mono">PCWrite</span> cai e o PC fica parado, porque o
+<span class="mono">add</span> depende do <span class="mono">lw</span>; no passo 7, o
+<span class="mono">add</span> recebe o valor carregado pelo caminho MEM/WB
+(<span class="mono">ForwardA = ForwardB = 1</span>). O resultado final é
+<span class="mono">x1 = x2 = 0x2A</span> e <span class="mono">x3 = 0x54</span>, sem NOPs
+no programa.</p>
 
 <figure>
-  <img src="IMG_CARGADM">
-  <figcaption>Carga assíncrona na memória de dados e PC preservado durante a pausa.</figcaption>
+  <img src="IMG_SIMREGR">
+  <figcaption>Programa de regressão simulado no Digital, com as saídas de depuração. O passo 1
+  é a liberação da CPU (Enable = 1); os seguintes são um ciclo de clock cada. As instruções
+  com valor 0 estão depois do fim do programa e são descartadas pelo desvio.</figcaption>
 </figure>
 
-<p>Na verificação independente, o mesmo roteiro foi repetido com o programa no meio da
-execução: com PC em <span class="mono">0x0C</span>, a CPU foi pausada, uma instrução foi
-gravada no endereço <span class="mono">0x14</span> e o valor
-<span class="mono">0x2A</span> no endereço 8 da memória de dados. O PC continuou em
-<span class="mono">0x0C</span>; depois da retomada, o <span class="mono">lw</span> leu
-<span class="mono">0x2A</span> e a instrução nova executou. Uma escrita externa tentada com
-<span class="mono">Enable = 1</span> foi ignorada, e o reset zerou PC, registradores e
+<p>Na verificação independente (seção 5.4), o mesmo roteiro de pausa foi repetido no
+Icarus, com o mesmo resultado; ali também se confirmou que uma escrita externa tentada com
+<span class="mono">Enable = 1</span> é ignorada e que o reset zera PC, registradores e
 memória de dados, mantendo a memória de instruções.</p>
-
-<p>A Figura 13 mostra o resultado do programa de regressão
-(<span class="mono">addi</span>, <span class="mono">sw</span>, <span class="mono">lw</span>,
-<span class="mono">add</span>) no Digital: <span class="mono">x1 = x2 = 0x2A</span> e
-<span class="mono">x3 = 0x54</span>, sem NOPs entre instruções dependentes.</p>
-
-<figure>
-  <img src="IMG_REGRESS" style="width:70%">
-  <figcaption>Registradores após o programa de regressão no Digital.</figcaption>
-</figure>
 
 <h2 id="s5-6">Poder de detecção dos testes</h2>
 
@@ -789,7 +804,7 @@ de depuração são de fato verificadas.</p>
 
 <table>
   <caption>Sinais de depuração esperados no caso d_sinais_de_depuracao, contados em bordas de
-  clock depois de Enable = 1. Mostram, no próprio circuito, os eventos da Figura 10.</caption>
+  clock depois de Enable = 1. Mostram, no próprio circuito, eventos do mesmo tipo dos da Figura 9.</caption>
   <thead><tr><th class="c" style="width:8%">Ciclo</th><th style="width:30%">Instrução em EX (ou ID)</th><th>Sinais conferidos</th></tr></thead>
   <tbody>
     <tr><td class="c">4</td><td class="mono">add x3, x1, x2</td><td>Carry = 1 (0xFFFFFFFF + 1), Overflow = 0, ForwardA = 1 (x1 de MEM/WB), ForwardB = 2 (x2 de EX/MEM)</td></tr>
@@ -809,14 +824,14 @@ de depuração são de fato verificadas.</p>
   <caption>Atendimento dos requisitos, com a evidência de cada um.</caption>
   <thead><tr><th class="c" style="width:7%">#</th><th style="width:43%">Como foi atendido</th><th>Evidência</th><th class="c" style="width:11%">Situação</th></tr></thead>
   <tbody>
-    <tr><td class="c">R1</td><td>Cinco estágios e quatro registradores de pipeline; diferenças em relação à Figura 4.66 na seção 3.1</td><td>Figura 10; seção 5</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R1</td><td>Cinco estágios e quatro registradores de pipeline; diferenças em relação à Figura 4.66 na seção 3.1</td><td>Figura 9; seção 5</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R2</td><td>23 módulos Verilog como componentes externos; de lógica do Digital, só três portas OU de 1 bit</td><td>Figura 2; Tabela 6</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R3</td><td>Duas memórias Verilog de 256 palavras, uma palavra por ciclo</td><td>Seção 3.2</td><td class="c">Atendido</td></tr>
-    <tr><td class="c">R4</td><td>Interface LoadWrite, LoadAddress e LoadData por memória, sem clock</td><td>35 casos no Digital; Figuras 11 e 12</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R4</td><td>Interface LoadWrite, LoadAddress e LoadData por memória, sem clock</td><td>35 casos no Digital; Figura 10</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R5</td><td>Enable congela PC, pipeline, banco e escritas; carga só com Enable = 0</td><td>Caso p_pausa_e_carga; 150/150 com pausas</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R6</td><td>Reset assíncrono com prioridade</td><td>Caso r_reset</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R7</td><td>As 21 instruções, sem modo supervisor</td><td>Anexos A e B; 800/800 aleatórios</td><td class="c">Atendido</td></tr>
-    <tr><td class="c">R8</td><td>ALU exporta carry e overflow; forwarding, stall e desvio no painel de depuração; 33 saídas e duas sondas</td><td>Tabela 5; Figuras 8 e 9; caso d_sinais_de_depuracao</td><td class="c">Atendido</td></tr>
+    <tr><td class="c">R8</td><td>ALU exporta carry e overflow; forwarding, stall e desvio no painel de depuração; 33 saídas e duas sondas</td><td>Tabela 5; Figuras 7, 8 e 11; caso d_sinais_de_depuracao</td><td class="c">Atendido</td></tr>
     <tr><td class="c">R9</td><td>Este relatório</td><td>Seção 1.2 (premissas) e seção 4</td><td class="c">Atendido</td></tr>
   </tbody>
 </table>
@@ -872,8 +887,8 @@ para um.</p>
 <p>Programas da pasta <span class="mono">programas/</span> e o
 <span class="mono">program.hex</span> de regressão. Nos testes, cada um recebe no fim a
 instrução <span class="mono">jal x0, 0</span>, que mantém a CPU parada no mesmo endereço.
-Os valores finais foram calculados pelo modelo de referência e conferidos no Digital e no
-Icarus.</p>
+Os valores finais (Tabela 15) foram calculados pelo modelo de referência e conferidos no
+Digital e no Icarus.</p>
 
 <table>
   <caption>Programas por família de instruções, com o assembly e o estado final esperado.</caption>
@@ -903,14 +918,20 @@ Icarus.</p>
 <p>Os 35 casos do <span class="mono">CPU_RISCV.dig</span>, na ordem em que o Digital os
 executa. Os prefixos indicam o grupo: <span class="mono">g_</span> programas do grupo,
 <span class="mono">h_</span> hazards e bordas, <span class="mono">p_</span> pausa,
-<span class="mono">r_</span> reset, <span class="mono">d_</span> sinais de depuração. Todos
-passaram em 12/11/2026.</p>
+<span class="mono">r_</span> reset, <span class="mono">d_</span> sinais de depuração. Os 13 casos <span class="mono">g_</span>
+(<span class="mono">g_regressao_lw_sw</span>, <span class="mono">g_add_sub</span>,
+<span class="mono">g_and_or</span>, <span class="mono">g_andi_ori</span>,
+<span class="mono">g_auipc</span>, <span class="mono">g_beq</span>,
+<span class="mono">g_bne</span>, <span class="mono">g_jal</span>,
+<span class="mono">g_jalr</span>, <span class="mono">g_lui</span>,
+<span class="mono">g_sll_slli</span>, <span class="mono">g_srl_srli</span> e
+<span class="mono">g_xor_xori</span>) executam os programas da Tabela 15; a Tabela 16
+descreve os outros 22. Todos passaram em 12/11/2026.</p>
 
-<table>
-  <caption>Casos de hazard, borda, pausa e reset, com o ponto que cada um exercita.</caption>
+<table style="break-inside: avoid">
+  <caption>Casos de hazard, borda, pausa, reset e depuração, com o ponto que cada um exercita.</caption>
   <thead><tr><th style="width:42%">Caso</th><th>O que exercita</th></tr></thead>
   <tbody>
-    <tr><td class="mono">g_regressao_lw_sw, g_add_sub, g_and_or, g_andi_ori, g_auipc, g_beq, g_bne, g_jal, g_jalr, g_lui, g_sll_slli, g_srl_srli, g_xor_xori</td><td>Programas do Anexo A</td></tr>
     <tr><td class="mono">h_cadeia_forwarding_ex_mem_mem_wb</td><td>Três <span class="mono">addi</span> encadeados no mesmo registrador; prioridade de EX/MEM sobre MEM/WB</td></tr>
     <tr><td class="mono">h_escrita_em_x0_ignorada</td><td><span class="mono">addi x0</span> seguido de leitura de x0, sem forwarding indevido</td></tr>
     <tr><td class="mono">h_imediato_negativo_srli</td><td>Imediato −1 com extensão de sinal, <span class="mono">srli</span>, <span class="mono">slli</span> por 31 e <span class="mono">xori</span> com −1</td></tr>
@@ -947,12 +968,15 @@ DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh</pre>
 iverilog -o alu_tb ../ALU_32.v ALU_32_tb.v &amp;&amp; vvp alu_tb
 iverilog -o rf_tb ../RegisterFile_32.v RegisterFile_32_tb.v &amp;&amp; vvp rf_tb</pre>
 
-<h2>Verificação independente</h2>
+<h2>Verificação independente e figuras</h2>
 <pre>cd verificacao
+export DIGITAL=/caminho/para/Digital.jar
 ./rodar.sh                     # 14 + 19 + 800 + 150 programas, cerca de 30 s
 python3 mutantes.py            # defeitos injetados da Tabela 12
-python3 diagrama_pipeline.py   # Figura 10
-python3 diagrama_blocos.py     # Figura 1</pre>
+python3 diagrama_blocos.py     # Figura 1
+python3 figuras_circuito.py    # Figuras 2 a 8
+python3 diagrama_pipeline.py   # Figura 9
+python3 figuras_simulacao.py   # Figuras 10 e 11</pre>
 
 </div>
 
@@ -963,8 +987,8 @@ python3 diagrama_blocos.py     # Figura 1</pre>
 <span class="mono">testbenches/</span>, <span class="mono">configurar.py</span>,
 <span class="mono">testar-tudo.sh</span> e <span class="mono">README.md</span>), pasta
 <span class="mono">verificacao/</span> com os scripts da seção 5.4, e
-<span class="mono">figuras/</span>. As Figuras 3 a 7 e 11 a 13 são capturas de tela do
-Digital feitas pelo grupo durante o desenvolvimento, antes do acréscimo das saídas de
-depuração (que só alargaram a ALU, moveram a saída Zero e acrescentaram túneis); as
-Figuras 1, 2, 8, 9 e 10 foram geradas a partir do circuito final. Todos os números das seções 5 e 6 foram obtidos nas execuções de
+<span class="mono">figuras/</span>. Todas as figuras foram geradas a partir do circuito final
+pelos scripts de <span class="mono">verificacao/</span> (Anexo C): as Figuras 2 a 8 são
+exportações do Digital, as Figuras 10 e 11 são valores simulados pelo Digital, e as Figuras 1
+e 9 são desenhadas a partir do netlist e da simulação no Icarus. Todos os números das seções 5 e 6 foram obtidos nas execuções de
 12/11/2026 e podem ser regenerados com os comandos do Anexo C.</p>
