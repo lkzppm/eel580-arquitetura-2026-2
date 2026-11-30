@@ -1,0 +1,22 @@
+# vetorial: vadd.8 e vadd.16
+Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC
+1 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0xff00093 0 0 0 0 0 0 X X X X X
+0 0 1 0x0 0xff00093 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0xff00093 0 0 0 0 0 0 X X X X X
+0 0 0 0x4 0x100113 0 0 0 0 0 0 X X X X X
+0 0 1 0x4 0x100113 0 0 0 0 0 0 X X X X X
+0 0 0 0x4 0x100113 0 0 0 0 0 0 X X X X X
+0 0 0 0x8 0x220818b 0 0 0 0 0 0 X X X X X
+0 0 1 0x8 0x220818b 0 0 0 0 0 0 X X X X X
+0 0 0 0x8 0x220818b 0 0 0 0 0 0 X X X X X
+0 0 0 0xc 0x420820b 0 0 0 0 0 0 X X X X X
+0 0 1 0xc 0x420820b 0 0 0 0 0 0 X X X X X
+0 0 0 0xc 0x420820b 0 0 0 0 0 0 X X X X X
+0 0 0 0x10 0x6f 0 0 0 0 0 0 X X X X X
+0 0 1 0x10 0x6f 0 0 0 0 0 0 X X X X X
+0 0 0 0x10 0x6f 0 0 0 0 0 0 X X X X X
+0 1 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+repeat(46) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
+0 1 0 0x0 0x0 0 0 0 0 0 0 0xff 0x1 0x0 0x100 X
