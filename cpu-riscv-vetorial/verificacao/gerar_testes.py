@@ -85,7 +85,11 @@ novo("vec_hazard_load_use", "lw seguido de vadd.8 que usa o dado carregado",
      base + [sw(1, 0, 0), lw(3, 0, 0), vR("add", 8, 4, 3, 2), HALT],
      (a, b, a, modelo("add", a, b, 8)))
 
-novo("vec_hazard_x0", "vetorial escrevendo em x0 e x0 lido depois",
+novo("vec_hazard_load_use_rs2", "lw seguido de vsub.8 que usa o dado carregado como rs2",
+     base + [sw(1, 0, 0), lw(3, 0, 0), vR("sub", 8, 4, 2, 3), HALT],
+     (a, b, a, modelo("sub", b, a, 8)))
+
+novo("vec_hazard_x0","vetorial escrevendo em x0 e x0 lido depois",
      base + [vR("add", 8, 0, 1, 2), vR("add", 8, 3, 0, 2), vR("sub", 4, 4, 0, 2), HALT],
      (a, b, modelo("add", 0, b, 8), modelo("sub", 0, b, 4)))
 # 5) sinais de depuração: DebugCarry / DebugOverflow (8 bits) da ALU vetorial

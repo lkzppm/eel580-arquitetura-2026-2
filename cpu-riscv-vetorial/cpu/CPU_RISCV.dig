@@ -3351,43 +3351,6 @@ repeat(46) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
     <visualElement>
       <elementName>Testcase</elementName>
       <elementAttributes>
-        <entry>
-          <string>Label</string>
-          <string>v_add</string>
-        </entry>
-        <entry>
-          <string>Testdata</string>
-          <testData>
-            <dataString># vetorial: vadd.8 e vadd.16
-Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC
-1 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
-0 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
-0 0 0 0x0 0xff00093 0 0 0 0 0 0 X X X X X
-0 0 1 0x0 0xff00093 0 0 0 0 0 0 X X X X X
-0 0 0 0x0 0xff00093 0 0 0 0 0 0 X X X X X
-0 0 0 0x4 0x100113 0 0 0 0 0 0 X X X X X
-0 0 1 0x4 0x100113 0 0 0 0 0 0 X X X X X
-0 0 0 0x4 0x100113 0 0 0 0 0 0 X X X X X
-0 0 0 0x8 0x220818b 0 0 0 0 0 0 X X X X X
-0 0 1 0x8 0x220818b 0 0 0 0 0 0 X X X X X
-0 0 0 0x8 0x220818b 0 0 0 0 0 0 X X X X X
-0 0 0 0xc 0x420820b 0 0 0 0 0 0 X X X X X
-0 0 1 0xc 0x420820b 0 0 0 0 0 0 X X X X X
-0 0 0 0xc 0x420820b 0 0 0 0 0 0 X X X X X
-0 0 0 0x10 0x6f 0 0 0 0 0 0 X X X X X
-0 0 1 0x10 0x6f 0 0 0 0 0 0 X X X X X
-0 0 0 0x10 0x6f 0 0 0 0 0 0 X X X X X
-0 1 0 0x0 0x0 0 0 0 0 0 0 X X X X X
-repeat(46) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
-0 1 0 0x0 0x0 0 0 0 0 0 0 0xff 0x1 0x0 0x100 X</dataString>
-          </testData>
-        </entry>
-      </elementAttributes>
-      <pos x="-1100" y="-2100"/>
-    </visualElement>
-    <visualElement>
-      <elementName>Testcase</elementName>
-      <elementAttributes>
         <entry><string>Label</string><string>vec_add_4_8_1</string></entry>
         <entry><string>Testdata</string><testData><dataString># vadd.4 e vadd.8
 Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC
@@ -4363,6 +4326,45 @@ repeat(62) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
     <visualElement>
       <elementName>Testcase</elementName>
       <elementAttributes>
+        <entry><string>Label</string><string>vec_hazard_load_use_rs2</string></entry>
+        <entry><string>Testdata</string><testData><dataString># lw seguido de vsub.8 que usa o dado carregado como rs2
+Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC
+1 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0x7f8100b7 0 0 0 0 0 0 X X X X X
+0 0 1 0x0 0x7f8100b7 0 0 0 0 0 0 X X X X X
+0 0 0 0x0 0x7f8100b7 0 0 0 0 0 0 X X X X X
+0 0 0 0x4 0xf0108093 0 0 0 0 0 0 X X X X X
+0 0 1 0x4 0xf0108093 0 0 0 0 0 0 X X X X X
+0 0 0 0x4 0xf0108093 0 0 0 0 0 0 X X X X X
+0 0 0 0x8 0x1ff0137 0 0 0 0 0 0 X X X X X
+0 0 1 0x8 0x1ff0137 0 0 0 0 0 0 X X X X X
+0 0 0 0x8 0x1ff0137 0 0 0 0 0 0 X X X X X
+0 0 0 0xc 0x12310113 0 0 0 0 0 0 X X X X X
+0 0 1 0xc 0x12310113 0 0 0 0 0 0 X X X X X
+0 0 0 0xc 0x12310113 0 0 0 0 0 0 X X X X X
+0 0 0 0x10 0x102023 0 0 0 0 0 0 X X X X X
+0 0 1 0x10 0x102023 0 0 0 0 0 0 X X X X X
+0 0 0 0x10 0x102023 0 0 0 0 0 0 X X X X X
+0 0 0 0x14 0x2183 0 0 0 0 0 0 X X X X X
+0 0 1 0x14 0x2183 0 0 0 0 0 0 X X X X X
+0 0 0 0x14 0x2183 0 0 0 0 0 0 X X X X X
+0 0 0 0x18 0x4231020b 0 0 0 0 0 0 X X X X X
+0 0 1 0x18 0x4231020b 0 0 0 0 0 0 X X X X X
+0 0 0 0x18 0x4231020b 0 0 0 0 0 0 X X X X X
+0 0 0 0x1c 0x6f 0 0 0 0 0 0 X X X X X
+0 0 1 0x1c 0x6f 0 0 0 0 0 0 X X X X X
+0 0 0 0x1c 0x6f 0 0 0 0 0 0 X X X X X
+0 1 0 0x0 0x0 0 0 0 0 0 0 X X X X X
+repeat(62) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
+0 1 0 0x0 0x0 0 0 0 0 0 0 0x7f80ff01 0x1ff0123 0x7f80ff01 0x827f0222 X
+</dataString></testData></entry>
+      </elementAttributes>
+      <pos x="-500" y="-800"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Testcase</elementName>
+      <elementAttributes>
         <entry><string>Label</string><string>vec_hazard_x0</string></entry>
         <entry><string>Testdata</string><testData><dataString># vetorial escrevendo em x0 e x0 lido depois
 Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM LoadData_DM EX_MEM_Flush MEM_WB_Flush Clock DebugX1 DebugX2 DebugX3 DebugX4 PC
@@ -4397,7 +4399,7 @@ repeat(62) 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X
 0 1 0 0x0 0x0 0 0 0 0 0 0 0x7f80ff01 0x1ff0123 0x1ff0123 0xf110fed X
 </dataString></testData></entry>
       </elementAttributes>
-      <pos x="-500" y="-800"/>
+      <pos x="-300" y="-800"/>
     </visualElement>
     <visualElement>
       <elementName>Testcase</elementName>
@@ -4426,7 +4428,7 @@ Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM
 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X 0x2 0x0
 </dataString></testData></entry>
       </elementAttributes>
-      <pos x="-300" y="-800"/>
+      <pos x="-100" y="-800"/>
     </visualElement>
     <visualElement>
       <elementName>Testcase</elementName>
@@ -4455,7 +4457,7 @@ Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM
 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X 0x0 0x2
 </dataString></testData></entry>
       </elementAttributes>
-      <pos x="-100" y="-800"/>
+      <pos x="-1100" y="-680"/>
     </visualElement>
     <visualElement>
       <elementName>Testcase</elementName>
@@ -4484,7 +4486,7 @@ Reset Enable LoadWrite_IM LoadAddress_IM LoadData_IM LoadWrite_DM LoadAddress_DM
 0 1 0 0x0 0x0 0 0 0 0 0 C X X X X X 0xa8 0x0
 </dataString></testData></entry>
       </elementAttributes>
-      <pos x="-1100" y="-680"/>
+      <pos x="-900" y="-680"/>
     </visualElement>
   </visualElements>
   <wires>
