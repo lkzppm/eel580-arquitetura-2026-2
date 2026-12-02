@@ -104,7 +104,7 @@ preciso inserir NOPs: o hardware encaminha resultados entre estágios, para a bu
 ciclo quando uma instrução usa o valor de um <span class="mono">lw</span> imediatamente
 anterior e descarta as instruções buscadas no caminho errado de um desvio. O circuito e os
 módulos acompanham este relatório na pasta <span class="mono">cpu/</span>; a verificação e
-as figuras estão no repositório privado do grupo (MEDEIROS <em>et al.</em>, 2026), na pasta
+as figuras estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026), na pasta
 <span class="mono">cpu-riscv-pipeline/</span>.</p>
 
 <h2 id="s1-1">Escopo e requisitos</h2>
@@ -874,8 +874,8 @@ para um.</p>
   https://github.com/steveicarus/iverilog. Acesso em: 12 nov. 2026.</p>
   <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
   relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026.
-  Repositório privado, acesso mediante solicitação. Disponível em:
-  https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 12 nov. 2026.</p>
+  Disponível em:
+  https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 1 dez. 2026.</p>
   <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
   RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
   Kaufmann, 2021.</p>
@@ -968,7 +968,7 @@ descreve os outros 22. Todos passaram em 12/11/2026.</p>
 <h1 id="anexoC">Como reproduzir</h1>
 
 <p>O comando de C.1 roda com a pasta <span class="mono">cpu/</span> que acompanha este relatório. Os de C.2 e C.3 usam
-os testbenches e a pasta <span class="mono">verificacao/</span>, que estão no repositório privado do grupo.</p>
+os testbenches e a pasta <span class="mono">verificacao/</span>, que estão no repositório do grupo.</p>
 
 <h2>Testes no Digital</h2>
 <pre>cd cpu
@@ -992,7 +992,7 @@ python3 figuras_simulacao.py   # Figuras 10 e 11</pre>
 
 </div>
 
-<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 23 módulos <span class="mono">.v</span>, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, <span class="mono">programas/</span>, <span class="mono">testbenches/</span>, <span class="mono">testar-tudo.sh</span>, <span class="mono">README.md</span>, a pasta <span class="mono">verificacao/</span> com os scripts da seção 5.4 e <span class="mono">figuras/</span>) estão no repositório privado do grupo (MEDEIROS <em>et al.</em>, 2026) e podem ser enviados a pedido. Todas as figuras foram geradas a partir do circuito final
+<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 23 módulos <span class="mono">.v</span>, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, <span class="mono">programas/</span>, <span class="mono">testbenches/</span>, <span class="mono">testar-tudo.sh</span>, <span class="mono">README.md</span>, a pasta <span class="mono">verificacao/</span> com os scripts da seção 5.4 e <span class="mono">figuras/</span>) estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026). Todas as figuras foram geradas a partir do circuito final
 pelos scripts de <span class="mono">verificacao/</span> (Anexo C): as Figuras 2 a 8 são
 exportações do Digital, as Figuras 10 e 11 são valores simulados pelo Digital, e as Figuras 1
 e 9 são desenhadas a partir do netlist e da simulação no Icarus. Todos os números das seções 5 e 6 foram obtidos nas execuções de
