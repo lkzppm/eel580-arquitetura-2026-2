@@ -9,7 +9,8 @@ Lê o bloco <script type="application/json" id="config"> do próprio arquivo,
 monta capa + folha de rosto, aplica o CSS do padrão e escreve o PDF ao lado
 do HTML, com o NOME PADRONIZADO derivado do config:
 
-    CODIGO_PERIODO_Titulo-Do-Arquivo_Lucas-Pacheco.pdf
+    CODIGO_PERIODO_Titulo-Do-Arquivo_Lucas-Pacheco.pdf    (individual)
+    CODIGO_PERIODO_Titulo-Do-Arquivo.pdf                  (grupo: "autores" no config)
 
 Dependências:  pip install weasyprint
 O brasão é lido de Logo-UFRJ.png, na mesma pasta deste script.
@@ -86,6 +87,8 @@ h1.sem-quebra, .sumario h1 { page-break-before: avoid; }
 .titulo .sub { font-weight: 400; text-transform: none; display: block; margin-top: 2mm; }
 .disc .l1 { font-weight: 700; } .disc .l2 { font-size: 11pt; }
 .local { font-weight: 700; text-transform: uppercase; }
+.marca-projeto { margin-top: 10mm; }
+.marca-projeto img { max-width: 62mm; max-height: 24mm; }
 .natureza { width: 80mm; margin-left: auto; text-align: justify; line-height: 1; font-size: 11pt; }
 .natureza p { margin: 0; }
 .orient { width: 80mm; margin-left: auto; text-align: left; line-height: 1; font-size: 11pt; margin-top: 6mm; }
@@ -184,9 +187,13 @@ def slug(s):
 
 def nome_padrao(cfg):
     titulo = cfg.get("arquivoTitulo") or slug(cfg.get("tituloCurto") or cfg["titulo"])
+    base = f'{cfg["codigo"]}_{cfg["periodo"].replace("/", "-")}_{titulo}'
+    # trabalho em grupo ("autores" no config): o arquivo é do grupo, sem nome de autor
+    if cfg.get("autores"):
+        return f"{base}.pdf"
     partes = slug(cfg["aluno"]).split("-")
     aluno = cfg.get("arquivoAutor") or "-".join(partes[:1] + partes[-1:])
-    return f'{cfg["codigo"]}_{cfg["periodo"].replace("/", "-")}_{titulo}_{aluno}.pdf'
+    return f"{base}_{aluno}.pdf"
 
 
 def monta(cfg, corpo, logo):
@@ -208,12 +215,15 @@ def monta(cfg, corpo, logo):
     natureza = (f'{cfg.get("tipoTrabalho", "Trabalho")} apresentado à disciplina '
                 f'{cfg["disciplina"]} ({cfg["codigo"]}), do curso de {cfg["curso"]} da '
                 f'{cfg["unidade"]} da {cfg["universidade"]}, como requisito parcial de avaliação.')
+    # opcional: "marcaCapa": "figuras/logo.png" (marca do projeto, só na capa, sem legenda)
+    marca_projeto = (f'<div class="marca-projeto"><img src="{cfg["_marcaCapaURI"]}" alt=""></div>'
+                     if cfg.get("_marcaCapaURI") else "")
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>{esc(cfg["titulo"])} ({cfg["codigo"]} {esc(cfg["disciplina"])})</title>
-<meta name="author" content="{esc(cfg["aluno"])}">
+<meta name="author" content="{esc("; ".join(a["nome"] for a in cfg["autores"]) if cfg.get("autores") else cfg["aluno"])}">
 <meta name="description" content="{cfg['codigo']} · {esc(cfg['disciplina'])} · turma {cfg['turma']} · {cfg['periodo']}">
 <style>{css(rodape)}</style>
 </head>
@@ -226,6 +236,7 @@ def monta(cfg, corpo, logo):
   {autor_block}
   <div class="gap-2"></div>
   <div class="titulo">{tit}{sub}</div>
+  {marca_projeto}
   <div class="gap-2"></div>
   <div class="disc">
     <div class="l1">{cfg["codigo"]} · {esc(cfg["disciplina"])}</div>
@@ -275,6 +286,11 @@ def main():
         ext = cam.suffix.lstrip(".").lower().replace("jpg", "jpeg")
         b64 = base64.b64encode(cam.read_bytes()).decode()
         corpo = corpo.replace(chave, f"data:image/{ext};base64,{b64}")
+
+    if cfg.get("marcaCapa"):
+        cam = fonte.parent / cfg["marcaCapa"]
+        ext = cam.suffix.lstrip(".").lower().replace("jpg", "jpeg")
+        cfg["_marcaCapaURI"] = f"data:image/{ext};base64," + base64.b64encode(cam.read_bytes()).decode()
 
     doc = monta(cfg, corpo, logo)
     saida = fonte.parent / nome_padrao(cfg)

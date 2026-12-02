@@ -22,6 +22,11 @@ CODIGO_PERIODO_Titulo-Do-Trabalho_Lucas-Pacheco.pdf
 | `Titulo-Do-Trabalho` | título curto, sem acento, palavras em `Title-Case` unidas por hífen | `Atividade-Inicial` |
 | `Lucas-Pacheco` | primeiro nome e nome de chamada, fixo | `Lucas-Pacheco` |
 
+Trabalho em **grupo** (bloco `autores` no `config`) sai sem o campo do autor, porque o
+arquivo é do grupo: `CODIGO_PERIODO_Titulo-Do-Trabalho.pdf`
+(ex.: `EEL580_2026-2_CPU-RISC-V-Pipeline.pdf`). O script faz isso sozinho e põe os nomes
+de todos os autores nos metadados do PDF.
+
 Separador **entre campos**: `_`. Separador **dentro** de um campo: `-`.
 Sem espaço, sem acento, sem cedilha: nome de arquivo tem que sobreviver a
 upload em Moodle, Classroom e e-mail.

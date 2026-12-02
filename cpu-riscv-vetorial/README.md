@@ -3,7 +3,7 @@
 Extensão da CPU RISC-V RV32I com pipeline de cinco estágios (pasta `cpu-riscv-pipeline/`)
 com as versões vetoriais de `add`, `addi`, `auipc`, `sub`, `sll`, `slli`, `srl` e `srli`,
 sobre campos de 4, 8, 16 ou 32 bits. O relatório é
-`EEL580_2026-2_CPU-RISC-V-Vetorial_Lucas-Pacheco.pdf` (fonte: `relatorio.html`).
+`EEL580_2026-2_CPU-RISC-V-Vetorial.pdf` (fonte: `relatorio.html`).
 
 ## Pastas
 
