@@ -104,8 +104,8 @@ especificação reserva para extensões próprias (RISC-V INTERNATIONAL, 2026), 
 quatro módulos novos em Verilog (ULA vetorial, gerador de imediato vetorial e dois
 multiplexadores), a alteração de outros quatro (decodificador, unidade de controle, controle
 da ULA e multiplexador do operando A) e a verificação. Os arquivos estão no repositório do
-grupo (MEDEIROS <em>et al.</em>, 2026a), na pasta <span class="mono">cpu-riscv-vetorial/</span>,
-e acompanham este relatório (nota final).</p>
+grupo (MEDEIROS <em>et al.</em>, 2026a), na pasta <span class="mono">cpu-riscv-vetorial/</span>;
+o circuito e os módulos acompanham este relatório (nota final).</p>
 
 <h2 id="s1-1">Escopo e requisitos</h2>
 
@@ -166,7 +166,7 @@ deixa em aberto e valem para o restante do texto:</p>
   <span class="mono">x0</span> não altera esse registrador, como nas escalares.</li>
   <li><strong>Ferramentas de verificação.</strong> O enunciado não restringe as ferramentas
   de teste. Além dos casos de teste do Digital, foram usados scripts em Python e o Icarus
-  Verilog (ICARUS VERILOG, 2023), que fazem parte da entrega (seção 6).</li>
+  Verilog (ICARUS VERILOG, 2023), que estão no repositório do grupo (seção 6).</li>
 </ol>
 
 <div class="destaque">
@@ -914,11 +914,13 @@ semente fixa (580).</p>
 
 <h1 id="anexoB">Como reproduzir</h1>
 
-<p>Os arquivos estão organizados em três pastas: <span class="mono">cpu</span>, com o circuito
-(<span class="mono">CPU_RISCV.dig</span>), os 27 módulos em Verilog e os programas de teste;
+<p>No repositório do grupo, os arquivos estão organizados em três pastas: <span class="mono">cpu</span>,
+com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 27 módulos em Verilog e os programas de teste;
 <span class="mono">verificacao</span>, com os scripts em Python, os testbenches e a simulação
 do circuito completo; e <span class="mono">figuras</span>, com as imagens deste relatório,
-todas geradas por scripts a partir do próprio circuito. É preciso ter Java, Python 3 e o
+todas geradas por scripts a partir do próprio circuito. Só a pasta <span class="mono">cpu</span>
+(sem o <span class="mono">ALU_Test.dig</span> e os programas de teste) acompanha este relatório,
+e com ela roda o primeiro comando de B.1; os demais comandos usam arquivos do repositório. É preciso ter Java, Python 3 e o
 Icarus Verilog 12; o <span class="mono">Digital.jar</span> não acompanha a entrega e deve ser
 indicado pela variável <span class="mono">DIGITAL</span> ou copiado para a pasta
 <span class="mono">cpu</span>.</p>
@@ -926,7 +928,7 @@ indicado pela variável <span class="mono">DIGITAL</span> ou copiado para a past
 <h2>Testes no Digital</h2>
 <pre>cd cpu
 java -cp Digital.jar CLI test -circ CPU_RISCV.dig      # 68 casos
-java -cp Digital.jar CLI test -circ ALU_Test.dig       # 1 caso</pre>
+java -cp Digital.jar CLI test -circ ALU_Test.dig       # 1 caso (repositório)</pre>
 
 <h2>Verificação no Icarus Verilog</h2>
 <pre>cd verificacao
@@ -978,12 +980,4 @@ cd circuito &amp;&amp; python3 prep.py &amp;&amp; python3 diagrama_pipeline.py  
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório, no arquivo
-<span class="mono">EEL580_2026-2_CPU-RISC-V-Vetorial.zip</span> e no repositório do grupo:
-<span class="mono">cpu/</span> (circuito <span class="mono">CPU_RISCV.dig</span>, 27 módulos
-Verilog, <span class="mono">ALU_Test.dig</span>, programas <span class="mono">.hex</span>),
-<span class="mono">verificacao/</span> (modelo e gerador de casos, testes de módulo, testbenches,
-simulação do circuito completo, injeção de defeitos e scripts das figuras) e
-<span class="mono">figuras/</span>. Todos os números deste relatório foram obtidos em 30/11/2026
-com Digital 0.31, Icarus Verilog 12.0 e Python 3.13; a saída completa está em
-<span class="mono">verificacao/resultados-2026-11-30.txt</span>.</p>
+<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>, com os 68 casos de teste), os 27 módulos Verilog, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, os programas <span class="mono">.hex</span> de teste, a pasta <span class="mono">verificacao/</span> com o modelo, os testes de módulo, os testbenches, a simulação do circuito completo, a injeção de defeitos e os scripts das figuras, e a pasta <span class="mono">figuras/</span>) estão na pasta <span class="mono">cpu-riscv-vetorial/</span> do repositório privado do grupo (MEDEIROS <em>et al.</em>, 2026a) e podem ser enviados a pedido. Todos os números deste relatório foram obtidos em 30/11/2026 com Digital 0.31, Icarus Verilog 12.0 e Python 3.13; a saída completa está em <span class="mono">verificacao/resultados-2026-11-30.txt</span>.</p>

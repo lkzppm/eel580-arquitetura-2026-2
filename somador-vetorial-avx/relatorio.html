@@ -612,7 +612,8 @@ contra uma implementação VHDL independente antes de serem adotados. Formato:
 
 <h1 id="anexoB">Comandos</h1>
 
-<h2>Rodar todos os testes</h2>
+
+<h2>Rodar todos os testes (script do repositório)</h2>
 
 <pre>#!/bin/bash
 # testar-tudo.sh: roda o caso de teste embutido de todos os .dig da pasta
@@ -628,7 +629,7 @@ done</pre>
 java -cp Digital.jar CLI stats -dig  32bitsum-vector.dig
 java -cp Digital.jar CLI svg   -dig  32bitsum-vector.dig -svg figuras/32bitsum-vector.svg -hideTest -ieee</pre>
 
-<h2>Simulação do VHDL exportado no GHDL</h2>
+<h2>Simulação do VHDL exportado no GHDL (testbench do repositório)</h2>
 
 <pre># o identificador da entidade do testbench exportado nao e valido em VHDL;
 # renomeado sem outra alteracao
@@ -655,16 +656,4 @@ def referencia(a, b, mode, vecsize):
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório:
-<span class="mono">32bitsum-vector.dig</span> (módulo principal),
-<span class="mono">carrynet.dig</span>, <span class="mono">4bitsum-lookahead.dig</span>,
-<span class="mono">cla4.dig</span>, <span class="mono">1bitsum.dig</span> (módulos da
-hierarquia, necessários para abrir o principal),
-<span class="mono">4bitsum-ripple.dig</span> e <span class="mono">32bitsum-ripple.dig</span>
-(referências de comparação), <span class="mono">32bitsum-vector.vhdl</span> e
-<span class="mono">32bitsum-vector_tb.vhdl</span> (módulo e testbench exportados pelo
-Digital), <span class="mono">testar-tudo.sh</span> e a pasta
-<span class="mono">figuras/</span>. Todos os casos de teste estão embutidos nos
-arquivos <span class="mono">.dig</span>. Digital 0.31, GHDL 4.1.0.
-Contagens de componentes medidas com <span class="mono">CLI stats</span>; profundidades
-lógicas obtidas por análise das equações, não por simulação temporal.</p>
+<p class="nota-final">Acompanham este relatório o circuito de teste <span class="mono">32bitsum-vector.dig</span>, os módulos de que ele depende (<span class="mono">carrynet.dig</span>, <span class="mono">4bitsum-lookahead.dig</span>, <span class="mono">cla4.dig</span>, <span class="mono">1bitsum.dig</span>) e o <span class="mono">32bitsum-vector.vhdl</span>. Os circuitos ripple, o testbench VHDL, o <span class="mono">testar-tudo.sh</span> e as figuras estão no repositório privado do grupo. Digital 0.31, GHDL 4.1.0; contagens com CLI stats, profundidades por análise das equações.</p>

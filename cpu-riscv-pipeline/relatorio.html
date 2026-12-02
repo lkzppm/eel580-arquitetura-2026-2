@@ -959,9 +959,12 @@ descreve os outros 22. Todos passaram em 12/11/2026.</p>
 
 <h1 id="anexoC">Como reproduzir</h1>
 
+<p>O comando de C.1 roda com a pasta <span class="mono">cpu/</span> que acompanha este relatório. Os de C.2 e C.3 usam
+os testbenches e a pasta <span class="mono">verificacao/</span>, que estão no repositório privado do grupo.</p>
+
 <h2>Testes no Digital</h2>
 <pre>cd cpu
-DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh</pre>
+java -cp /caminho/para/Digital.jar CLI test -circ CPU_RISCV.dig    # 35 casos</pre>
 
 <h2>Testbenches dos módulos</h2>
 <pre>cd cpu/testbenches
@@ -980,14 +983,7 @@ python3 figuras_simulacao.py   # Figuras 10 e 11</pre>
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório: pasta
-<span class="mono">cpu/</span> (<span class="mono">CPU_RISCV.dig</span>, os 23 módulos
-<span class="mono">.v</span>, <span class="mono">ALU_Test.dig</span>,
-<span class="mono">program.hex</span>, <span class="mono">programas/</span>,
-<span class="mono">testbenches/</span>, <span class="mono">configurar.py</span>,
-<span class="mono">testar-tudo.sh</span> e <span class="mono">README.md</span>), pasta
-<span class="mono">verificacao/</span> com os scripts da seção 5.4, e
-<span class="mono">figuras/</span>. Todas as figuras foram geradas a partir do circuito final
+<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 23 módulos <span class="mono">.v</span>, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, <span class="mono">programas/</span>, <span class="mono">testbenches/</span>, <span class="mono">testar-tudo.sh</span>, <span class="mono">README.md</span>, a pasta <span class="mono">verificacao/</span> com os scripts da seção 5.4 e <span class="mono">figuras/</span>) estão no repositório privado do grupo (MEDEIROS <em>et al.</em>, 2026) e podem ser enviados a pedido. Todas as figuras foram geradas a partir do circuito final
 pelos scripts de <span class="mono">verificacao/</span> (Anexo C): as Figuras 2 a 8 são
 exportações do Digital, as Figuras 10 e 11 são valores simulados pelo Digital, e as Figuras 1
 e 9 são desenhadas a partir do netlist e da simulação no Icarus. Todos os números das seções 5 e 6 foram obtidos nas execuções de
