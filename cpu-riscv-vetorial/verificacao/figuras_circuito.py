@@ -61,8 +61,8 @@ def recorte(x0, y0, w, h, nome):
     (fig / nome).write_text(t, encoding="utf-8")
 
 
-recorte(1060, -240, 640, 310, "recorte-id-vetorial.svg")   # ImmediateGenerator_32/_Vetorial e ImmediateMux_32
-recorte(300, 60, 1300, 1060, "recorte-ex-vetorial.svg")    # distribuidor, ALU_32, ALU_Vetorial, ALUOutputMux_32
+recorte(1000, -270, 780, 360, "recorte-id-vetorial.svg")   # ImmediateGenerator_32/_Vetorial e ImmediateMux_32
+recorte(110, 30, 1550, 1110, "recorte-ex-vetorial.svg")    # distribuidor, ALU_32, ALU_Vetorial, ALUOutputMux_32
 
 png = fig / "cpu-estagios.png"
 subprocess.run(["rsvg-convert", "-b", "white", "-w", "3600", str(colorido), "-o", "/tmp/cpu-estagios-h.png"], check=True)

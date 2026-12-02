@@ -103,7 +103,7 @@ HENNESSY, 2021).</p>
 especificação reserva para extensões próprias (RISC-V INTERNATIONAL, 2026), o projeto de
 quatro módulos novos em Verilog (ULA vetorial, gerador de imediato vetorial e dois
 multiplexadores), a alteração de outros quatro (decodificador, unidade de controle, controle
-da ULA e multiplexador do operando A) e a verificação. Os arquivos estão no repositório do
+da ULA e multiplexador do operando A) e a verificação. Os arquivos estão no repositório privado do
 grupo (MEDEIROS <em>et al.</em>, 2026a), na pasta <span class="mono">cpu-riscv-vetorial/</span>;
 o circuito e os módulos acompanham este relatório (nota final).</p>
 
@@ -213,7 +213,7 @@ resumidos na Tabela 3. A extensão vetorial não toca em nenhum deles.</p>
   <thead><tr><th style="width:26%">Mecanismo</th><th>Como funciona</th></tr></thead>
   <tbody>
     <tr><td>Memórias separadas (R3)</td><td><span class="mono">InstructionMemory_32</span> e <span class="mono">DataMemory_32</span> são módulos independentes, cada um com 256 palavras de 32 bits e leitura de uma palavra por ciclo.</td></tr>
-    <tr><td>Carga assíncrona (R4)</td><td>Cada memória tem as entradas <span class="mono">LoadWrite</span>, <span class="mono">LoadAddress</span> e <span class="mono">LoadData</span>; a escrita acontece na borda de subida de <span class="mono">LoadWrite</span>, sem pulso de clock.</td></tr>
+    <tr><td>Carga assíncrona (R4)</td><td>Cada memória tem as entradas <span class="mono">LoadWrite</span>, <span class="mono">LoadAddress</span> e <span class="mono">LoadData</span>; a escrita acontece na borda de subida de <span class="mono">LoadWrite</span>, sem pulso de clock. <span class="mono">LoadWrite</span> deve voltar a 0 antes de liberar a CPU; se ficar em 1, a memória de dados ignora os <span class="mono">sw</span>.</td></tr>
     <tr><td>Pausa (R5)</td><td>Com <span class="mono">Enable = 0</span>, o PC, os quatro registradores de pipeline, o banco e as memórias mantêm o estado mesmo com clock; a carga externa só é aceita nessa condição.</td></tr>
     <tr><td>Reset (R6)</td><td>Assíncrono e com prioridade sobre <span class="mono">Enable</span>; leva o PC a zero e esvazia o pipeline.</td></tr>
   </tbody>
@@ -335,8 +335,8 @@ replicado escolhido pelo <span class="mono">ImmediateMux_32</span>.</p>
 <h2 id="s4-1">Espaço de opcodes</h2>
 
 <p>A especificação reserva quatro opcodes principais, de <span class="mono">custom-0</span> a
-<span class="mono">custom-3</span>, que nunca serão usados por extensões padrão e por isso
-servem a extensões próprias (RISC-V INTERNATIONAL, 2026). As instruções vetoriais foram
+<span class="mono">custom-3</span>, que as extensões padrão futuras vão evitar e que a especificação
+recomenda para extensões próprias no formato base de 32 bits (RISC-V INTERNATIONAL, 2026). As instruções vetoriais foram
 codificadas nesse espaço, um opcode por formato (Tabela 5), o que as mantém sem conflito com
 o RV32I e com qualquer extensão padrão futura (requisito R9).</p>
 
@@ -350,13 +350,6 @@ o RV32I e com qualquer extensão padrão futura (requisito R9).</p>
     <tr><td>U</td><td class="mono">1011011 (0x5B)</td><td>custom-2</td><td>vauipc</td></tr>
   </tbody>
 </table>
-
-<p>Há uma ressalva sobre o <span class="mono">custom-2</span>: a especificação o marca como
-<span class="mono">custom-2/rv128</span>, reservado para uso futuro do RV128, e diz que, fora
-disso, ele fica livre de extensões padrão e pode ser usado por extensões próprias no RV32 e
-no RV64 (RISC-V INTERNATIONAL, 2026). Como esta CPU é RV32, o uso é legítimo; um port para
-RV128 teria de mover o <span class="mono">vauipc</span> para o <span class="mono">custom-0</span>
-ou o <span class="mono">custom-1</span>, com um <span class="mono">funct3</span> livre.</p>
 
 <h2 id="s4-2">Formatos e campos</h2>
 
@@ -529,7 +522,7 @@ bits de carry e de overflow recebem o valor da ULA escalar no bit 0.</p>
 <figure>
   <img src="IMG_RECEX" style="width:150mm">
   <figcaption>Região de EX no circuito: distribuidor do <span class="mono">ALUControl</span>
-  (no alto, à esquerda), <span class="mono">ALU_32</span>, <span class="mono">ALU_Vetorial</span>
+  (no alto, à direita da <span class="mono">ALU_32</span>), <span class="mono">ALU_32</span>, <span class="mono">ALU_Vetorial</span>
   e <span class="mono">ALUOutputMux_32</span>. As setas são túneis do Digital, que ligam pontos
   de mesmo nome sem desenhar o fio. A figura mostra que as duas ULAs dividem os operandos
   e só o multiplexador final as distingue.</figcaption>
@@ -588,7 +581,8 @@ unidade de hazard e os seletores de encaminhamento.</p>
   No ciclo 4, o <span class="mono">vadd.8</span> recebe os dois operandos por encaminhamento
   EX/MEM; no ciclo 6, o <span class="mono">vsub.8</span> lê como <span class="mono">rs2</span>
   o registrador que o <span class="mono">lw</span> ainda está carregando, e a unidade de hazard
-  segura o pipeline por um ciclo (hachurado); no ciclo 8, o dado chega por MEM/WB. A figura
+  detecta o load-use e segura o pipeline, de modo que o ID do <span class="mono">vsub.8</span> se
+repete no ciclo 7 (hachurado); no ciclo 8, o dado chega por MEM/WB. A figura
   comprova que as vetoriais usam os mecanismos de hazard da base sem caso especial.</figcaption>
 </figure>
 
@@ -638,8 +632,8 @@ fixa (580), o que torna os testes reprodutíveis.</p>
 saídas para inspeção, mas não as comparam com valores esperados; por isso foram
 complementados pelo <span class="mono">t_modulos.py</span>, que gera testbenches com milhares
 de vetores, roda no Icarus Verilog e compara cada saída com o modelo de referência,
-sem conferência visual (Tabela 12). Durante a revisão, o <span class="mono">tb_alu_mux.v</span> não
-compilava, porque ainda usava uma porta <span class="mono">opcode</span> que o
+sem conferência visual (Tabela 12). Durante o desenvolvimento, o <span class="mono">tb_alu_mux.v</span> deixou
+de compilar, porque ainda usava uma porta <span class="mono">opcode</span> que o
 <span class="mono">ImmediateMux_32</span> deixou de ter; a porta foi trocada por
 <span class="mono">IsVec</span>.</p>
 
@@ -698,7 +692,7 @@ deslocamentos maiores que a largura do campo. Nos casos de depuração, um
 <span class="mono">DebugOverflow = 0x02</span>; e um <span class="mono">vsub.8</span> com
 <span class="mono">0 − 1</span> no campo 0 deve gerar <span class="mono">DebugCarry = 0xA8</span>
 (vai-um nos campos 1 a 3, que não têm empréstimo, e não no campo 0). O caso
-<span class="mono">vec_hazard_load_use_rs2</span> foi acrescentado nesta revisão, depois que a
+<span class="mono">vec_hazard_load_use_rs2</span> foi acrescentado depois que a
 injeção de defeitos (seção 6.6) mostrou que nenhum caso exercitava um load-use em
 <span class="mono">rs2</span> de uma vetorial.</p>
 
@@ -855,7 +849,8 @@ diferentes, um banco de registradores vetoriais separado e uma verificação for
   https://github.com/steveicarus/iverilog. Acesso em: 30 nov. 2026.</p>
   <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
   relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026a.
-  Disponível em: https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 30 nov. 2026.</p>
+  Repositório privado, acesso mediante solicitação. Disponível em:
+  https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 30 nov. 2026.</p>
   <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>CPU RISC-V RV32I com pipeline
   de cinco estágios</strong>: projeto da disciplina. 2026b. Relatório (Arquitetura de
   Computadores, EEL580), Escola Politécnica, Universidade Federal do Rio de Janeiro, Rio de
@@ -884,7 +879,7 @@ valores de borda <span class="mono">x1 = 0x7F80FF01</span> e
 <span class="mono">x2 = 0x01FF0123</span>, e o caso 2 usa valores pseudoaleatórios gerados com
 semente fixa (580).</p>
 
-<table>
+<table style="page-break-inside: auto">
   <caption>Casos de teste vetoriais embutidos no Digital, todos com resultado
   <span class="mono">passed</span> em 30/11/2026.</caption>
   <thead><tr><th style="width:34%">Casos</th><th style="width:38%">Instruções executadas</th><th>Observação</th></tr></thead>
@@ -928,6 +923,7 @@ indicado pela variável <span class="mono">DIGITAL</span> ou copiado para a past
 <h2>Testes no Digital</h2>
 <pre>cd cpu
 java -cp Digital.jar CLI test -circ CPU_RISCV.dig      # 68 casos
+python3 configurar.py      # antes de abrir no Digital para simular o program.hex interativamente
 java -cp Digital.jar CLI test -circ ALU_Test.dig       # 1 caso (repositório)</pre>
 
 <h2>Verificação no Icarus Verilog</h2>
@@ -944,7 +940,10 @@ iverilog -g2005 -o tb ../verificacao/testbenches/tb_imm2.v ImmediateGenerator_Ve
 iverilog -g2005 -o tb ../verificacao/testbenches/tb_ctrl.v InstructionDecoder_32.v ControlUnit_32.v ALUControl_32.v &amp;&amp; vvp tb
 iverilog -g2005 -o tb ../verificacao/testbenches/tb_alu_mux.v ImmediateMux_32.v ALUOutputMux_32.v &amp;&amp; vvp tb</pre>
 
-<p>Saída dos testbenches em 30/11/2026, conferida contra o modelo de referência:</p>
+<p>Saída dos testbenches em 30/11/2026, conferida contra o modelo de referência. No
+<span class="mono">tb_imm2</span>, o valor <span class="mono">000000aa</span> é a constante que o próprio
+testbench põe no imediato escalar, para mostrar que o multiplexador a deixa passar quando
+<span class="mono">IsVec = 0</span>.</p>
 <pre class="longo">== tb_minha
 vadd 8 bits : res=40000000 carry=22 ovf=00
 vsub 8 bits : res=38fe00fe carry=8a ovf=20

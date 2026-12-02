@@ -83,7 +83,7 @@ h1.sem-quebra, .sumario h1 { page-break-before: avoid; }
 .autores { font-size: 11pt; }
 .autores > div { margin-bottom: 2.5mm; }
 .autores .dre { font-size: 10pt; margin-top: 0; }
-.titulo { text-transform: uppercase; font-weight: 700; line-height: 1.5; max-width: 135mm; }
+.titulo { text-transform: uppercase; font-weight: 700; line-height: 1.5; max-width: 135mm; hyphens: manual; }
 .titulo .sub { font-weight: 400; text-transform: none; display: block; margin-top: 2mm; }
 .disc .l1 { font-weight: 700; } .disc .l2 { font-size: 11pt; }
 .local { font-weight: 700; text-transform: uppercase; }
