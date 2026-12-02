@@ -145,8 +145,8 @@ carry, mas deve injetar o valor de <span class="mono">mode_i</span>.</p>
 
 <p>O requisito de latência descarta o ripple-carry como solução, mas ele foi
 implementado e medido nos dois tamanhos para que a escolha se apoiasse em dados do
-próprio projeto. Num bloco de 4 bits o lookahead custa 80% mais portas e reduz a
-profundidade de 8 para 6 níveis (Tabela 2); em 32 bits a redução é de 65 para 22,
+próprio projeto. Num bloco de 4 bits o lookahead custa 80% mais componentes (2,5 vezes as
+portas equivalentes) e reduz a profundidade de 8 para 6 níveis (Tabela 2); em 32 bits a redução é de 65 para 22,
 porque o ripple cresce linearmente com a largura e o lookahead hierárquico não.</p>
 
 <table>
@@ -164,8 +164,9 @@ porque o ripple cresce linearmente com a largura e o lookahead hierárquico não
 
 <p>Entre os oito blocos, em vez de uma rede plana de oito vias (sete equações com
 produtos de até oito fatores, cerca de 35 portas), reutilizamos duas instâncias da rede
-de quatro vias já existente em cada bloco. O custo é de cinco níveis adicionais no
-caminho crítico, sem nenhum módulo novo. É a mesma organização do par 74181/74182.</p>
+de quatro vias já existente em cada bloco. O custo é de três níveis adicionais no
+caminho crítico (C<sub>7</sub> no nível 17 da Tabela 7, contra 14 numa rede plana), sem
+nenhum módulo novo. É a mesma organização do par 74181/74182.</p>
 
 <h2 id="s3-2">Implementação própria em vez dos CIs 74181/74182</h2>
 
@@ -233,10 +234,13 @@ multiplexadores, sete portas AND e duas portas de permissão.</p>
 <h2 id="s3-4">Interface fechada e sinais não utilizados</h2>
 
 <p>Com a interface restrita a cinco pinos e módulos genéricos reutilizados, alguns
-sinais ficam não conectados, e nenhum representa custo adicional: o
+sinais são calculados sem uso: o vai-um de saída de cada uma das 32 células de 1 bit (uma
+AND e uma OR por célula, 64 componentes, já que os carries vêm da rede de lookahead), o
 <span class="mono">C_out</span> dos oito blocos (os carries vêm da rede vetorial), o
 <span class="mono">G</span> e <span class="mono">P</span> do bloco 7 (não há fronteira
-8) e a quarta posição da segunda rede de quatro vias, aterrada (há sete fronteiras). O
+8) e a quarta posição da segunda rede de quatro vias, aterrada (há sete fronteiras). Essa
+lógica entra nas contagens das Tabelas 6 e 8. Um sintetizador a eliminaria; no próprio
+Digital, uma célula sem vai-um de saída no bloco lookahead evitaria a maior parte dela. O
 transbordo de cada campo é descartado, como nas instruções vetoriais com
 <em>wrap-around</em>; as variantes com saturação (<span class="mono">vpaddusb</span>)
 exigiriam detecção de estouro por campo, o que a interface especificada não comporta.</p>
@@ -245,11 +249,12 @@ exigiriam detecção de estouro por campo, o que a interface especificada não c
 
 <p>O circuito foi construído de baixo para cima, em sete módulos, cada um verificado
 antes de ser instanciado pelo seguinte (Tabela 4). O Digital resolve instâncias pelo
-nome do arquivo; os sete arquivos são, portanto, entregues em conjunto.</p>
+nome do arquivo; os cinco arquivos da hierarquia do módulo são, portanto, entregues em
+conjunto, e os dois circuitos ripple de comparação ficam no repositório do grupo.</p>
 
 <table>
   <caption>Hierarquia do projeto. Os dois últimos são referências de comparação, não
-  parte do módulo entregue.</caption>
+  parte do módulo entregue nem do pacote.</caption>
   <thead>
     <tr><th style="width:28%">Arquivo</th><th style="width:36%">Conteúdo</th><th>Instancia</th></tr>
   </thead>
@@ -407,10 +412,7 @@ valores assimétricos como <span class="mono">0x9ABCDEF0</span> denunciam nibble
 de ordem; <span class="mono">0 − x</span> em cada campo denuncia a falta do
 <span class="mono">+1</span>.</p>
 
-<p>Duas verificações independentes complementam os testes embutidos. Os mesmos 3.000
-pares aleatórios, em soma e subtração, foram aplicados ao ripple de 32 bits e ao módulo
-principal em modo 32 bits, com saídas idênticas em todos os casos: duas implementações
-que não compartilham a lógica de carry, em concordância. E o VHDL exportado foi
+<p>Uma verificação independente complementa os testes embutidos: o VHDL exportado foi
 compilado no GHDL com o testbench gerado pela exportação, que reproduz os 16.044
 vetores como asserções; a simulação terminou sem nenhuma asserção violada.</p>
 
@@ -483,10 +485,11 @@ bits, decomposto na Tabela 7.</p>
   <div class="rotulo-bloco">Resultado</div>
   <p>Somador/subtrator vetorial de 32 bits com 337 componentes (529 portas equivalentes)
   e caminho crítico de 22 níveis, contra 65 do ripple-carry de mesma largura: 2,8 vezes
-  as portas para cerca de um terço da latência. Corretude verificada por 16.044 casos no Digital,
-  os mesmos 16.044 no GHDL sobre o VHDL exportado, e 3.000 casos de verificação cruzada
-  contra a implementação ripple.</p>
+  as portas (incluída a lógica sem uso da seção 3.4) para cerca de um terço da latência. Corretude verificada por 16.044 casos no Digital,
+  e os mesmos 16.044 no GHDL sobre o VHDL exportado.</p>
 </div>
+
+<p>A Tabela 8 reúne os números dos quatro circuitos.</p>
 
 <table>
   <caption>Resumo. Componentes e portas medidos com o Digital; níveis obtidos por
@@ -612,7 +615,8 @@ contra uma implementação VHDL independente antes de serem adotados. Formato:
 
 <h1 id="anexoB">Comandos</h1>
 
-<h2>Rodar todos os testes</h2>
+
+<h2>Rodar todos os testes (versão simplificada do script do repositório)</h2>
 
 <pre>#!/bin/bash
 # testar-tudo.sh: roda o caso de teste embutido de todos os .dig da pasta
@@ -628,7 +632,7 @@ done</pre>
 java -cp Digital.jar CLI stats -dig  32bitsum-vector.dig
 java -cp Digital.jar CLI svg   -dig  32bitsum-vector.dig -svg figuras/32bitsum-vector.svg -hideTest -ieee</pre>
 
-<h2>Simulação do VHDL exportado no GHDL</h2>
+<h2>Simulação do VHDL exportado no GHDL (testbench do repositório)</h2>
 
 <pre># o identificador da entidade do testbench exportado nao e valido em VHDL;
 # renomeado sem outra alteracao
@@ -655,16 +659,4 @@ def referencia(a, b, mode, vecsize):
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório:
-<span class="mono">32bitsum-vector.dig</span> (módulo principal),
-<span class="mono">carrynet.dig</span>, <span class="mono">4bitsum-lookahead.dig</span>,
-<span class="mono">cla4.dig</span>, <span class="mono">1bitsum.dig</span> (módulos da
-hierarquia, necessários para abrir o principal),
-<span class="mono">4bitsum-ripple.dig</span> e <span class="mono">32bitsum-ripple.dig</span>
-(referências de comparação), <span class="mono">32bitsum-vector.vhdl</span> e
-<span class="mono">32bitsum-vector_tb.vhdl</span> (módulo e testbench exportados pelo
-Digital), <span class="mono">testar-tudo.sh</span> e a pasta
-<span class="mono">figuras/</span>. Todos os casos de teste estão embutidos nos
-arquivos <span class="mono">.dig</span>. Digital 0.31, GHDL 4.1.0.
-Contagens de componentes medidas com <span class="mono">CLI stats</span>; profundidades
-lógicas obtidas por análise das equações, não por simulação temporal.</p>
+<p class="nota-final">Acompanham este relatório o circuito de teste <span class="mono">32bitsum-vector.dig</span>, os módulos de que ele depende (<span class="mono">carrynet.dig</span>, <span class="mono">4bitsum-lookahead.dig</span>, <span class="mono">cla4.dig</span>, <span class="mono">1bitsum.dig</span>) e o <span class="mono">32bitsum-vector.vhdl</span>. Os circuitos ripple, o testbench VHDL, o <span class="mono">testar-tudo.sh</span> e as figuras estão no repositório do grupo (github.com/lkzppm/eel580-arquitetura-2026-2). Digital 0.31, GHDL 4.1.0; contagens com CLI stats, profundidades por análise das equações.</p>

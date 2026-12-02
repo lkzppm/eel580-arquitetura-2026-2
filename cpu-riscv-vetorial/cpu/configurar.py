@@ -5,7 +5,7 @@ O Digital compila e executa os modulos Verilog numa pasta temporaria, por isso
 o caminho do programa inicial precisa ser absoluto. Uso:
 
     python3 configurar.py                      # usa program.hex (regressao)
-    python3 configurar.py programas/beq.hex    # usa outro programa de teste
+    python3 configurar.py outro.hex            # usa outro programa .hex desta pasta
 
 Depois disso, pare e reinicie a simulacao no Digital.
 Os testes embutidos no CPU_RISCV.dig nao dependem deste arquivo: eles gravam o

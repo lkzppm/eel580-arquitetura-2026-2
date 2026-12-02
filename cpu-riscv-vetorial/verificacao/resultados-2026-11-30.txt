@@ -1,0 +1,131 @@
+# Resultados da verificação · 30/11/2026
+
+## Digital 0.31 · CPU_RISCV.dig
+g_regressao_lw_sw: passed
+g_add_sub: passed
+g_and_or: passed
+g_andi_ori: passed
+g_auipc: passed
+g_beq: passed
+g_bne: passed
+g_jal: passed
+g_jalr: passed
+g_lui: passed
+g_sll_slli: passed
+g_srl_srli: passed
+g_xor_xori: passed
+h_cadeia_forwarding_ex_mem_mem_wb: passed
+h_escrita_em_x0_ignorada: passed
+h_imediato_negativo_srli: passed
+h_sll_srl_shamt_acima_de_31: passed
+h_laco_com_bne_para_tras: passed
+h_beq_nao_tomado: passed
+h_load_use_para_beq: passed
+h_load_use_para_sw_dado: passed
+h_load_use_para_base_do_sw_lw: passed
+h_lw_jalr_alvo_do_load: passed
+h_call_ret_com_jal_e_jalr: passed
+h_jal_uso_imediato_do_link: passed
+h_auipc_em_pc_nao_nulo: passed
+h_lui_addi_constante_32_bits: passed
+h_sw_com_offset_negativo: passed
+h_sub_com_resultado_negativo: passed
+h_addi_com_bit_30_do_imediato_nao_vira_sub: passed
+h_branch_logo_apos_branch_tomado: passed
+h_dependencia_dupla_rs1_rs2: passed
+p_pausa_e_carga: passed
+r_reset: passed
+d_sinais_de_depuracao: passed
+v_add: passed
+vec_add_4_8_1: passed
+vec_add_4_8_2: passed
+vec_add_16_32_1: passed
+vec_add_16_32_2: passed
+vec_sub_4_8_1: passed
+vec_sub_4_8_2: passed
+vec_sub_16_32_1: passed
+vec_sub_16_32_2: passed
+vec_sll_4_8_1: passed
+vec_sll_4_8_2: passed
+vec_sll_16_32_1: passed
+vec_sll_16_32_2: passed
+vec_srl_4_8_1: passed
+vec_srl_4_8_2: passed
+vec_srl_16_32_1: passed
+vec_srl_16_32_2: passed
+vec_addi_4_8: passed
+vec_addi_16_32: passed
+vec_slli_4_8: passed
+vec_slli_16_32: passed
+vec_srli_4_8: passed
+vec_srli_16_32: passed
+vec_auipc_4_8: passed
+vec_auipc_16_32: passed
+vec_hazard_forwarding: passed
+vec_hazard_escalar_para_vetor: passed
+vec_hazard_load_use: passed
+vec_hazard_load_use_rs2: passed
+vec_hazard_x0: passed
+vec_debug_carry: passed
+vec_debug_overflow: passed
+vec_debug_sub: passed
+
+## verificacao/rodar.sh (Icarus Verilog 12.0, Python 3.13)
+== codificação (exemplos do relatório)
+vadd.8  x3,x1,x2 = 0220818B   (esperado 0220818B)
+vsub.16 x3,x1,x2 = 4420818B   (esperado 4420818B)
+vaddi.8 x1,x0,5  = 405000AB   (esperado 405000AB)
+vauipc.8 x5,1    = 400012DB   (esperado 400012DB)
+== testes de módulo autoconferidos
+OK   ALU_Vetorial (resultado, carry e overflow): 10704/10704
+OK   ImmediateGenerator_Vetorial + ImmediateMux_32: 5632/5632
+OK   InstructionDecoder_32 + ControlUnit_32 + ALUControl_32 (vetoriais): 1280/1280
+OK   Decodificação das escalares igual à CPU base: 2000/2000
+
+módulos: 19616/19616 vetores conferem com o modelo
+rtl/ e top.v prontos
+== programas do grupo (CPU base + v_add)
+15/15
+== casos dirigidos de hazard da CPU base
+19 / 19
+== aleatórios só escalares (regressão)
+aleatorios: 400/400 OK (seed 1); 19960 instrucoes executadas; ciclos com forwarding EX/MEM=3621, MEM/WB=1239, stalls load-use=226, desvios/saltos tomados=3012
+== aleatórios com vetoriais
+aleatorios com vetoriais: 400/400 OK (seed 1); 20283 instrucoes executadas; 7362 delas vetoriais; ciclos com forwarding EX/MEM=2597, MEM/WB=1471, stalls load-use=167, desvios/saltos tomados=2738
+aleatorios com vetoriais: 400/400 OK (seed 7); 20208 instrucoes executadas; 7339 delas vetoriais; ciclos com forwarding EX/MEM=2551, MEM/WB=1493, stalls load-use=162, desvios/saltos tomados=2716
+
+## Testbenches de inspeção
+== tb_minha
+vadd 8 bits : res=40000000 carry=22 ovf=00
+vsub 8 bits : res=38fe00fe carry=8a ovf=20
+vadd 8 bits : res=80808080 carry=00 ovf=aa
+vsll 8 bits : res=02fc7800
+== tb_imm
+vaddi.8  x1,x0,5   : 05050505
+vaddi.4  x1,x0,-1  : ffffffff
+vaddi.16 x1,x0,-2  : fffefffe
+vauipc.8 x5,1      : 00001000
+== tb_imm2
+vaddi.8 x1,x0,5 : IsVec=1 imediato=05050505
+addi    x1,x0,5 : IsVec=0 imediato=000000aa
+== tb_ctrl
+add     x1,x2,x3 : ALUCtrl=02 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vadd.8  x3,x1,x2 : ALUCtrl=52 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vsub.16 x3,x1,x2 : ALUCtrl=96 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vaddi.8 x1,x0,5  : ALUCtrl=52 RegW=1 ALUSrc=1 Rs1=1 Rs2=0
+vauipc.8 x5,1    : ALUCtrl=52 RegW=1 ALUSrc=1 Rs1=0 Rs2=0
+== tb_alu_mux
+imediato com IsVec = 1 : 22222222
+imediato com IsVec = 0 : 11111111
+saida vetorial : res=bbbbbbbb carry=22 ovf=80 zero=0
+saida escalar  : res=aaaaaaaa carry=01 ovf=00 zero=0
+resultado zero  : res=00000000 zero=1
+
+## mutantes.py
+| defeito injetado | casos vec_ do Digital que falham | outros casos do Digital que falham | aleatórios que falham |
+| carry atravessa a fronteira dos campos de 8 bits | 8/32 | 1/36 | 34/200 |
+| deslocamento de 8 bits sem o módulo w (usa 4 bits de B) | 4/32 | 0/36 | 19/200 |
+| imediato de 16 bits sem extensão de sinal | 1/32 | 0/36 | 17/200 |
+| vauipc sem o PC no operando A | 2/32 | 0/36 | 104/200 |
+| vetorial R não informa que lê rs2 (load-use perdido) | 1/32 | 0/36 | 1/200 |
+| vsub decodificado como vadd | 8/32 | 0/36 | 67/200 |

@@ -102,8 +102,9 @@ como pede o enunciado (UNIVERSIDADE FEDERAL DO RIO DE JANEIRO, 2026).</p>
 <p>A CPU executa programas com dependências de dados e mudanças de fluxo sem que seja
 preciso inserir NOPs: o hardware encaminha resultados entre estágios, para a busca por um
 ciclo quando uma instrução usa o valor de um <span class="mono">lw</span> imediatamente
-anterior e descarta as instruções buscadas no caminho errado de um desvio. Os arquivos do
-projeto estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026), na pasta
+anterior e descarta as instruções buscadas no caminho errado de um desvio. O circuito e os
+módulos acompanham este relatório na pasta <span class="mono">cpu/</span>; a verificação e
+as figuras estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026), na pasta
 <span class="mono">cpu-riscv-pipeline/</span>.</p>
 
 <h2 id="s1-1">Escopo e requisitos</h2>
@@ -152,7 +153,10 @@ deixa em aberto e valem para o restante do texto:</p>
   desvio tomado (seção 3.6).</li>
   <li><strong>Carga assíncrona de simulação.</strong> A escrita externa é disparada pela
   borda de subida de <span class="mono">LoadWrite</span>, independente do clock. É um
-  mecanismo para o Digital e para o Icarus, não um circuito pensado para síntese.</li>
+  mecanismo para o Digital e para o Icarus, não um circuito pensado para síntese. Depois da
+  carga, <span class="mono">LoadWrite</span> precisa voltar a 0 antes de
+  <span class="mono">Enable = 1</span>: se ficar em 1, a memória de dados ignora os
+  <span class="mono">sw</span>.</li>
   <li><strong>Programa inicial por caminho absoluto.</strong> O Digital compila os módulos
   numa pasta temporária, então o <span class="mono">$readmemh</span> da memória de
   instruções precisa de caminho absoluto. O script <span class="mono">configurar.py</span>
@@ -264,7 +268,7 @@ depuração (Tabela 4). A escrita externa acontece na borda de subida de
   portas não têm sufixo.</caption>
   <thead><tr><th style="width:34%">Sinal</th><th class="c" style="width:12%">Bits</th><th>Função</th></tr></thead>
   <tbody>
-    <tr><td class="mono">LoadWrite_IM, LoadWrite_DM</td><td class="c">1</td><td>Borda de subida grava a palavra</td></tr>
+    <tr><td class="mono">LoadWrite_IM, LoadWrite_DM</td><td class="c">1</td><td>Borda de subida grava a palavra; deve voltar a 0 antes de liberar a CPU</td></tr>
     <tr><td class="mono">LoadAddress_IM, LoadAddress_DM</td><td class="c">32</td><td>Endereço em bytes; usa os bits [9:2]</td></tr>
     <tr><td class="mono">LoadData_IM, LoadData_DM</td><td class="c">32</td><td>Palavra a gravar</td></tr>
     <tr><td class="mono">DebugLoadData</td><td class="c">32</td><td>Conteúdo atual do endereço de carga, ligado a uma sonda</td></tr>
@@ -310,8 +314,8 @@ em IF/ID. Se a primeira é um <span class="mono">lw</span> com destino diferente
 <span class="mono">x0</span> e a segunda lê esse registrador, a unidade baixa
 <span class="mono">PCWrite</span> e <span class="mono">IF_ID_Write</span>, o que congela a
 busca por um ciclo, e liga o flush de ID/EX, que transforma em bolha o que entraria em EX.
-No ciclo seguinte o <span class="mono">lw</span> está em WB e o dado chega à ALU pelo
-caminho MEM/WB.</p>
+Depois da bolha, quando a instrução dependente chega a EX, o <span class="mono">lw</span>
+está em WB e o dado chega à ALU pelo caminho MEM/WB.</p>
 
 <p>O decodificador informa se a instrução usa <span class="mono">rs1</span> e
 <span class="mono">rs2</span> (<span class="mono">UsesRs1</span>,
@@ -457,8 +461,9 @@ da unidade de hazard, e os túneis que levam os sinais internos ao painel de dep
 
 <p>O <span class="mono">ProgramCounter_32</span> guarda o endereço da instrução e só o
 atualiza quando <span class="mono">Enable</span> e <span class="mono">PCWrite</span> estão
-em 1. A porta OU na entrada <span class="mono">PCWrite</span> garante que um desvio tomado
-atualize o PC mesmo que a unidade de hazard esteja pedindo stall no mesmo ciclo. O
+em 1. A porta OU na entrada <span class="mono">PCWrite</span> é uma proteção: faz o desvio
+tomado sempre atualizar o PC, embora stall e desvio tomado não ocorram no mesmo ciclo
+(o stall exige um <span class="mono">lw</span> em EX, e o desvio, um desvio em EX). O
 <span class="mono">PC_Adder_32</span> calcula PC + 4 e o
 <span class="mono">NextPCMux_32</span> escolhe o próximo endereço (Figura 3).</p>
 
@@ -599,7 +604,7 @@ painel por túneis do Digital, pequenos triângulos com um nome, ligados diretam
 pinos dos módulos (Figura 8). Assim o painel fica fora do desenho principal e nenhum fio
 novo atravessa o datapath.</p>
 
-<p>Mudanças no desenho de um circuito com 681 fios podem criar ou desfazer ligações sem que
+<p>Mudanças no desenho de um circuito com quase 700 fios (689 na versão final) podem criar ou desfazer ligações sem que
 se perceba. Para descartar isso, o netlist do circuito foi extraído antes e depois das
 mudanças (seção 5.4) e comparado. Das 98 redes originais, 92 continuam com exatamente os
 mesmos pinos e seis ganharam apenas a saída de depuração correspondente; nenhuma perdeu
@@ -770,8 +775,8 @@ no programa.</p>
   com valor 0 estão depois do fim do programa e são descartadas pelo desvio.</figcaption>
 </figure>
 
-<p>Na verificação independente (seção 5.4), o mesmo roteiro de pausa foi repetido no
-Icarus, com o mesmo resultado; ali também se confirmou que uma escrita externa tentada com
+<p>Na verificação independente (seção 5.4), um roteiro de pausa equivalente foi repetido
+no Icarus, com o mesmo resultado; ali também se confirmou que uma escrita externa tentada com
 <span class="mono">Enable = 1</span> é ignorada e que o reset zera PC, registradores e
 memória de dados, mantendo a memória de instruções.</p>
 
@@ -793,8 +798,10 @@ foram injetados de propósito, um de cada vez, e as duas baterias foram rodadas 
 </table>
 
 <p>O stall de load-use é o defeito mais difícil de pegar, porque só aparece quando um
-<span class="mono">lw</span> é seguido imediatamente por uma instrução que lê o destino. Os
-cinco casos que o detectam no Digital foram escritos para essa situação.</p>
+<span class="mono">lw</span> é seguido imediatamente por uma instrução que lê o destino. Dos
+cinco casos que o detectam no Digital, três foram escritos para essa situação (os
+<span class="mono">h_load_use_*</span>); os outros dois são a regressão de
+<span class="mono">lw</span>/<span class="mono">sw</span> e o caso dos sinais de depuração.</p>
 
 <p>O caso <span class="mono">d_sinais_de_depuracao</span> confere as saídas novas em ciclos
 escolhidos de um programa curto (Tabela 13). Os valores esperados foram deduzidos da
@@ -867,7 +874,8 @@ para um.</p>
   https://github.com/steveicarus/iverilog. Acesso em: 12 nov. 2026.</p>
   <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
   relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026.
-  Disponível em: https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 12 nov. 2026.</p>
+  Disponível em:
+  https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 1 dez. 2026.</p>
   <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
   RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
   Kaufmann, 2021.</p>
@@ -959,9 +967,13 @@ descreve os outros 22. Todos passaram em 12/11/2026.</p>
 
 <h1 id="anexoC">Como reproduzir</h1>
 
+<p>O comando de C.1 roda com a pasta <span class="mono">cpu/</span> que acompanha este relatório. Os de C.2 e C.3 usam
+os testbenches e a pasta <span class="mono">verificacao/</span>, que estão no repositório do grupo.</p>
+
 <h2>Testes no Digital</h2>
 <pre>cd cpu
-DIGITAL=/caminho/para/Digital.jar ./testar-tudo.sh</pre>
+java -cp /caminho/para/Digital.jar CLI test -circ CPU_RISCV.dig    # 35 casos
+python3 configurar.py      # antes de abrir no Digital para simular o program.hex interativamente</pre>
 
 <h2>Testbenches dos módulos</h2>
 <pre>cd cpu/testbenches
@@ -980,14 +992,7 @@ python3 figuras_simulacao.py   # Figuras 10 e 11</pre>
 
 </div>
 
-<p class="nota-final">Arquivos que acompanham este relatório: pasta
-<span class="mono">cpu/</span> (<span class="mono">CPU_RISCV.dig</span>, os 23 módulos
-<span class="mono">.v</span>, <span class="mono">ALU_Test.dig</span>,
-<span class="mono">program.hex</span>, <span class="mono">programas/</span>,
-<span class="mono">testbenches/</span>, <span class="mono">configurar.py</span>,
-<span class="mono">testar-tudo.sh</span> e <span class="mono">README.md</span>), pasta
-<span class="mono">verificacao/</span> com os scripts da seção 5.4, e
-<span class="mono">figuras/</span>. Todas as figuras foram geradas a partir do circuito final
+<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 23 módulos <span class="mono">.v</span>, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, <span class="mono">programas/</span>, <span class="mono">testbenches/</span>, <span class="mono">testar-tudo.sh</span>, <span class="mono">README.md</span>, a pasta <span class="mono">verificacao/</span> com os scripts da seção 5.4 e <span class="mono">figuras/</span>) estão no repositório do grupo (MEDEIROS <em>et al.</em>, 2026). Todas as figuras foram geradas a partir do circuito final
 pelos scripts de <span class="mono">verificacao/</span> (Anexo C): as Figuras 2 a 8 são
 exportações do Digital, as Figuras 10 e 11 são valores simulados pelo Digital, e as Figuras 1
 e 9 são desenhadas a partir do netlist e da simulação no Icarus. Todos os números das seções 5 e 6 foram obtidos nas execuções de

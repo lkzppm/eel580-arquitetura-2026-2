@@ -1,0 +1,982 @@
+<script type="application/json" id="config">
+{
+  "universidade": "Universidade Federal do Rio de Janeiro",
+  "unidade": "Escola Politécnica",
+  "curso": "Engenharia de Computação e Informação",
+  "aluno": "Lucas Pereira Pacheco de Medeiros",
+  "dre": "126436084",
+  "arquivoAutor": "Lucas-Pacheco",
+  "autores": [
+    {"nome": "Ezequiel de Jesus Santos", "dre": "121056350"},
+    {"nome": "Kelly Pinheiro Soares", "dre": "125170716"},
+    {"nome": "Lucas Pereira Pacheco de Medeiros", "dre": "126436084"},
+    {"nome": "Luiza Teixeira Barcellos Rosauro de Almeida", "dre": "126423803"}
+  ],
+
+  "codigo": "EEL580",
+  "disciplina": "Arquitetura de Computadores",
+  "turma": "9679",
+  "periodo": "2026/2",
+  "professor": "Diego Leonel Cadette Dutra",
+
+  "titulo": "Extensão Vetorial (SIMD) da CPU RISC-V com Pipeline",
+  "subtitulo": "Prática Projeto RISC-V com SIMD",
+  "tituloCurto": "CPU RISC-V Vetorial",
+  "arquivoTitulo": "CPU-RISC-V-Vetorial",
+  "tipoTrabalho": "Relatório",
+
+  "local": "Rio de Janeiro",
+  "ano": "2026",
+
+  "imagens": {
+    "IMG_CAMPOS": "figuras/campos-vs.svg",
+    "IMG_FORMATOS": "figuras/formatos.svg",
+    "IMG_BLOCOS": "figuras/blocos-vetorial.svg",
+    "IMG_CPU": "figuras/cpu-estagios.png",
+    "IMG_RECID": "figuras/recorte-id-vetorial.svg",
+    "IMG_RECEX": "figuras/recorte-ex-vetorial.svg",
+    "IMG_CADEIA": "figuras/alu-cadeia.svg",
+    "IMG_PIPE": "figuras/pipeline-vetorial.svg",
+    "IMG_MUT": "figuras/mutantes.svg"
+  }
+}
+</script>
+
+<style>caption, th, td, .mono { hyphens: manual; } td.mono, td .mono { font-size: 9pt; }
+figure.pagina img { max-height: 225mm; }
+.sumario li { margin-bottom: 0; line-height: 1.4; }</style>
+
+<nav class="sumario">
+  <h1 class="sem-numero">Sumário</h1>
+  <ul>
+    <li><a href="#s1"><span>1. INTRODUÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s1-1"><span>1.1 Escopo e requisitos</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s1-2"><span>1.2 Premissas adotadas e limitações</span><span class="pontos"></span></a></li>
+    <li><a href="#s2"><span>2. FUNDAMENTOS</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s2-1"><span>2.1 A CPU base</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s2-2"><span>2.2 SIMD dentro de um registrador</span><span class="pontos"></span></a></li>
+    <li><a href="#s3"><span>3. DECISÕES DE PROJETO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-1"><span>3.1 Relação com a Figura 4.66 do livro-texto</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-2"><span>3.2 Unidades paralelas em vez de uma ULA única</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-3"><span>3.3 Registradores e pipeline compartilhados</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s3-4"><span>3.4 Observabilidade</span><span class="pontos"></span></a></li>
+    <li><a href="#s4"><span>4. CODIFICAÇÃO DAS INSTRUÇÕES</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-1"><span>4.1 Espaço de opcodes</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-2"><span>4.2 Formatos e campos</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-3"><span>4.3 Onde a codificação se afasta das convenções do RV32I</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s4-4"><span>4.4 Exemplos codificados</span><span class="pontos"></span></a></li>
+    <li><a href="#s5"><span>5. PROJETO DO CIRCUITO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-1"><span>5.1 Visão geral das mudanças</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-2"><span>5.2 Decodificação e controle</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-3"><span>5.3 Execução (EX)</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s5-4"><span>5.4 Interação com o pipeline</span><span class="pontos"></span></a></li>
+    <li><a href="#s6"><span>6. VERIFICAÇÃO</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-1"><span>6.1 Estratégia em quatro níveis</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-2"><span>6.2 Modelo de referência e scripts em Python</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-3"><span>6.3 Testes de módulo</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-4"><span>6.4 Testes embutidos no Digital</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-5"><span>6.5 Circuito completo no Icarus Verilog</span><span class="pontos"></span></a></li>
+    <li class="n2"><a href="#s6-6"><span>6.6 Poder de detecção dos testes</span><span class="pontos"></span></a></li>
+    <li><a href="#s7"><span>7. RESULTADOS</span><span class="pontos"></span></a></li>
+    <li><a href="#s8"><span>8. CONCLUSÃO</span><span class="pontos"></span></a></li>
+    <li><a href="#referencias"><span>REFERÊNCIAS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoA"><span>ANEXO A. CASOS DE TESTE VETORIAIS</span><span class="pontos"></span></a></li>
+    <li><a href="#anexoB"><span>ANEXO B. COMO REPRODUZIR</span><span class="pontos"></span></a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════ 1 ═══════════════════════════════ -->
+<h1 id="s1" class="sem-quebra">Introdução</h1>
+
+<p>Este relatório descreve a extensão vetorial de uma CPU RISC-V de 32 bits com pipeline
+de cinco estágios, montada no simulador Digital (DIGITAL, 2024). Partindo da CPU do projeto
+anterior, que executa um subconjunto de 21 instruções do RV32I (MEDEIROS <em>et al.</em>,
+2026b), foram acrescentadas as versões vetoriais de <span class="mono">add</span>,
+<span class="mono">addi</span>, <span class="mono">auipc</span>, <span class="mono">sub</span>,
+<span class="mono">sll</span>, <span class="mono">slli</span>, <span class="mono">srl</span> e
+<span class="mono">srli</span>. Nessas instruções, o registrador de 32 bits é interpretado
+como um conjunto de campos independentes de 4, 8, 16 ou 32 bits, e uma única instrução opera
+sobre todos eles, técnica conhecida como SIMD dentro de um registrador (PATTERSON;
+HENNESSY, 2021).</p>
+
+<p>O trabalho abrangeu a codificação das novas instruções no espaço de opcodes que a
+especificação reserva para extensões próprias (RISC-V INTERNATIONAL, 2026), o projeto de
+quatro módulos novos em Verilog (ULA vetorial, gerador de imediato vetorial e dois
+multiplexadores), a alteração de outros quatro (decodificador, unidade de controle, controle
+da ULA e multiplexador do operando A) e a verificação. Os arquivos estão no repositório do
+grupo (MEDEIROS <em>et al.</em>, 2026a), na pasta <span class="mono">cpu-riscv-vetorial/</span>;
+o circuito e os módulos acompanham este relatório (nota final).</p>
+
+<h2 id="s1-1">Escopo e requisitos</h2>
+
+<p>A Tabela 1 resume os requisitos do enunciado (UNIVERSIDADE FEDERAL DO RIO DE JANEIRO,
+2026). A seção 7 retoma a mesma lista e indica, para cada item, a evidência que o comprova.</p>
+
+<table>
+  <caption>Requisitos do enunciado, na ordem em que aparecem, para servir de lista de
+  conferência ao longo do relatório.</caption>
+  <thead><tr><th style="width:6%" class="c">#</th><th>Requisito</th></tr></thead>
+  <tbody>
+    <tr><td class="c">R1</td><td>Estender a CPU RISC-V de 32 bits para suportar instruções vetoriais, mantendo um pipeline de ao menos cinco estágios e a Figura 4.66 do livro-texto como referência</td></tr>
+    <tr><td class="c">R2</td><td>Implementação com blocos VHDL/Verilog no simulador Digital</td></tr>
+    <tr><td class="c">R3</td><td>Memórias de instruções e de dados distintas, cada uma entregando uma palavra por ciclo</td></tr>
+    <tr><td class="c">R4</td><td>Memórias com carga de dados assíncrona</td></tr>
+    <tr><td class="c">R5</td><td>CPU sem operar durante a carga, mantendo o estado interno</td></tr>
+    <tr><td class="c">R6</td><td>Sinal de reset</td></tr>
+    <tr><td class="c">R7</td><td>Versões vetoriais de add, addi, auipc, sub, sll, slli, srl e srli, somente no pipeline de inteiros</td></tr>
+    <tr><td class="c">R8</td><td>Manter o subconjunto do RV32I da tarefa anterior</td></tr>
+    <tr><td class="c">R9</td><td>Codificação aderente à arquitetura RISC-V, com a abordagem descrita no relatório</td></tr>
+    <tr><td class="c">R10</td><td>Módulos projetados para que seus estados internos possam ser aferidos</td></tr>
+    <tr><td class="c">R11</td><td>Relatório descritivo com as premissas adotadas e o projeto do circuito</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s1-2">Premissas adotadas e limitações</h2>
+
+<p>Nenhum requisito foi substituído. As premissas abaixo preenchem pontos que o enunciado
+deixa em aberto e valem para o restante do texto:</p>
+
+<ol>
+  <li><strong>Base preservada.</strong> O pipeline, as memórias separadas com carga
+  assíncrona, a pausa durante a carga, o reset, o encaminhamento, a detecção de load-use e
+  as 21 instruções do RV32I pertencem à CPU base e não foram modificados; a seção 2.1 os
+  resume. Os requisitos R3 a R6 e R8 são atendidos por ela, e os testes da base continuam
+  passando depois da extensão (seção 7).</li>
+  <li><strong>Larguras dos campos.</strong> O enunciado não especifica as larguras. Foram
+  adotadas as de 4, 8, 16 e 32 bits, as mesmas da atividade prática AVX (somador vetorial),
+  em que um código de 2 bits escolhe a largura. Um registrador de 32 bits é lido como
+  32/<em>w</em> campos de <em>w</em> bits.</li>
+  <li><strong>Vetores nos registradores comuns.</strong> Os vetores ficam nos mesmos
+  registradores <span class="mono">x0</span> a <span class="mono">x31</span> do código
+  escalar; não há banco de registradores vetoriais.</li>
+  <li><strong>Aritmética por campo, sem propagação.</strong> Na soma e na subtração, o
+  vai-um e o estouro de cada campo ficam no próprio campo. Esses valores não compõem o
+  resultado e são exportados nas saídas de depuração (seção 3.4).</li>
+  <li><strong>Deslocamentos por campo.</strong> Em <span class="mono">vsll</span>,
+  <span class="mono">vslli</span>, <span class="mono">vsrl</span> e
+  <span class="mono">vsrli</span>, cada campo é deslocado pelo campo correspondente do
+  segundo operando, tomado módulo <em>w</em>, ou pelo imediato replicado. Os bits que saem
+  do campo são descartados, e o deslocamento à direita é lógico.</li>
+  <li><strong>Imediatos.</strong> Nas instruções do formato I, o imediato tem 10 bits com
+  sinal: nos campos de 4 e 8 bits usam-se os 4 ou 8 bits menos significativos, e nos de 16 e
+  32 bits, o valor com sinal estendido; o resultado é replicado em todos os campos. No
+  <span class="mono">vauipc</span>, o imediato tem 18 bits, sem extensão de sinal, e é
+  deslocado de 12 bits.</li>
+  <li><strong>Registrador x0.</strong> Uma instrução vetorial com destino
+  <span class="mono">x0</span> não altera esse registrador, como nas escalares.</li>
+  <li><strong>Ferramentas de verificação.</strong> O enunciado não restringe as ferramentas
+  de teste. Além dos casos de teste do Digital, foram usados scripts em Python e o Icarus
+  Verilog (ICARUS VERILOG, 2023), que estão no repositório do grupo (seção 6).</li>
+</ol>
+
+<div class="destaque">
+  <div class="rotulo-bloco">Limitações</div>
+  <p>A extensão não tem load e store vetoriais, que o enunciado não pede. A verificação
+  cobre as quatro larguras e todas as instruções, com 19.616 vetores de módulo e 800
+  programas aleatórios no circuito completo, mas por amostragem: não prova a ausência de
+  falha em combinações não exercitadas. A definição aritmética das operações usada como
+  referência (<span class="mono">vetorial.py</span>) foi escrita junto com o circuito, de
+  modo que um erro de interpretação da especificação poderia estar nos dois.</p>
+</div>
+
+<!-- ═══════════════════════════════ 2 ═══════════════════════════════ -->
+<h1 id="s2">Fundamentos</h1>
+
+<h2 id="s2-1">A CPU base</h2>
+
+<p>A CPU base é a do projeto anterior, documentada em detalhe no relatório correspondente
+(MEDEIROS <em>et al.</em>, 2026b). Ela segue a organização da Figura 4.66 de Patterson e
+Hennessy (2021): cinco estágios (busca, decodificação, execução, memória e escrita)
+separados por quatro registradores de pipeline, com unidade de encaminhamento, unidade de
+detecção de load-use e desvios resolvidos em EX. A Tabela 2 lista as 21 instruções que ela
+executa e que continuam suportadas.</p>
+
+<table>
+  <caption>Subconjunto RV32I da CPU base, preservado na versão vetorial (requisito R8).</caption>
+  <thead><tr><th style="width:12%">Formato</th><th style="width:20%">Opcode</th><th>Instruções</th></tr></thead>
+  <tbody>
+    <tr><td>R</td><td class="mono">0110011</td><td>add, sub, and, or, xor, sll, srl</td></tr>
+    <tr><td>I</td><td class="mono">0010011</td><td>addi, andi, ori, xori, slli, srli</td></tr>
+    <tr><td>I</td><td class="mono">0000011 · 1100111</td><td>lw · jalr</td></tr>
+    <tr><td>S</td><td class="mono">0100011</td><td>sw</td></tr>
+    <tr><td>B</td><td class="mono">1100011</td><td>beq, bne</td></tr>
+    <tr><td>U</td><td class="mono">0110111 · 0010111</td><td>lui · auipc</td></tr>
+    <tr><td>J</td><td class="mono">1101111</td><td>jal</td></tr>
+  </tbody>
+</table>
+
+<p>Os requisitos de memória, carga, pausa e reset são atendidos pelos mecanismos da base,
+resumidos na Tabela 3. A extensão vetorial não toca em nenhum deles.</p>
+
+<table>
+  <caption>Mecanismos da CPU base que atendem os requisitos R3 a R6.</caption>
+  <thead><tr><th style="width:26%">Mecanismo</th><th>Como funciona</th></tr></thead>
+  <tbody>
+    <tr><td>Memórias separadas (R3)</td><td><span class="mono">InstructionMemory_32</span> e <span class="mono">DataMemory_32</span> são módulos independentes, cada um com 256 palavras de 32 bits e leitura de uma palavra por ciclo.</td></tr>
+    <tr><td>Carga assíncrona (R4)</td><td>Cada memória tem as entradas <span class="mono">LoadWrite</span>, <span class="mono">LoadAddress</span> e <span class="mono">LoadData</span>; a escrita acontece na borda de subida de <span class="mono">LoadWrite</span>, sem pulso de clock. <span class="mono">LoadWrite</span> deve voltar a 0 antes de liberar a CPU; se ficar em 1, a memória de dados ignora os <span class="mono">sw</span>.</td></tr>
+    <tr><td>Pausa (R5)</td><td>Com <span class="mono">Enable = 0</span>, o PC, os quatro registradores de pipeline, o banco e as memórias mantêm o estado mesmo com clock; a carga externa só é aceita nessa condição.</td></tr>
+    <tr><td>Reset (R6)</td><td>Assíncrono e com prioridade sobre <span class="mono">Enable</span>; leva o PC a zero e esvazia o pipeline.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s2-2">SIMD dentro de um registrador</h2>
+
+<p>O RV32I define 32 registradores inteiros de 32 bits, com <span class="mono">x0</span> fixo
+em zero, e instruções em que os campos <span class="mono">opcode</span>,
+<span class="mono">rd</span>, <span class="mono">funct3</span>, <span class="mono">rs1</span> e
+<span class="mono">rs2</span> ocupam sempre as mesmas posições (RISC-V INTERNATIONAL, 2026).
+A extensão aproveita essa regularidade: as instruções vetoriais mantêm esses campos no
+lugar e acrescentam um código de largura de 2 bits, chamado <span class="mono">vs</span>.</p>
+
+<p>Em vez de tratar os 32 bits como um único número, a instrução vetorial os divide em
+campos de largura <em>w</em> e aplica a mesma operação a cada um, de forma independente. A
+diferença em relação à instrução escalar está na propagação entre campos: na soma, o vai-um
+do bit mais alto de um campo não pode entrar no vizinho, e por isso a cadeia de vai-um é
+interrompida nas fronteiras. A Figura 1 mostra essas fronteiras para cada valor de
+<span class="mono">vs</span>.</p>
+
+<figure>
+  <img src="IMG_CAMPOS" style="width:150mm">
+  <figcaption>Divisão do registrador em campos para cada código <span class="mono">vs</span>.
+  As linhas vermelhas são as fronteiras em que a ULA vetorial interrompe o vai-um; a figura
+  está aqui porque essas fronteiras são toda a diferença entre a soma vetorial e a escalar.</figcaption>
+</figure>
+
+<p>Sejam <em>a<sub>k</sub></em> e <em>b<sub>k</sub></em> os campos de índice <em>k</em> dos
+operandos (de <span class="mono">rs1</span> e <span class="mono">rs2</span> ou, nas instruções
+com imediato, de <span class="mono">rs1</span> e do imediato replicado). O resultado de cada
+campo é calculado módulo 2<sup><em>w</em></sup>, conforme a Tabela 4.</p>
+
+<table>
+  <caption>Operação de cada instrução sobre o campo <em>k</em>. Todas as operações são
+  módulo 2<sup><em>w</em></sup>, sem interação entre campos.</caption>
+  <thead><tr><th style="width:22%">Instrução</th><th>Resultado do campo <em>k</em></th></tr></thead>
+  <tbody>
+    <tr><td class="mono">vadd, vaddi</td><td><em>a<sub>k</sub></em> + <em>b<sub>k</sub></em></td></tr>
+    <tr><td class="mono">vsub</td><td><em>a<sub>k</sub></em> + (complemento de <em>b<sub>k</sub></em>) + 1, a mesma forma da subtração do RV32I aplicada a cada campo</td></tr>
+    <tr><td class="mono">vsll, vslli</td><td><em>a<sub>k</sub></em> deslocado à esquerda de (<em>b<sub>k</sub></em> mod <em>w</em>) posições; os bits que saem do campo são descartados</td></tr>
+    <tr><td class="mono">vsrl, vsrli</td><td><em>a<sub>k</sub></em> deslocado à direita de (<em>b<sub>k</sub></em> mod <em>w</em>) posições, com zeros entrando pela esquerda</td></tr>
+    <tr><td class="mono">vauipc</td><td>campo <em>k</em> do PC + campo <em>k</em> de (imediato &lt;&lt; 12)</td></tr>
+  </tbody>
+</table>
+
+<p>Um exemplo com campos de 8 bits mostra a diferença. Com <span class="mono">rs1 = 0x7F80FF01</span>
+e <span class="mono">rs2 = 0x01010101</span>, o <span class="mono">vadd.8</span> produz
+<span class="mono">0x80810002</span>: o byte <span class="mono">0xFF</span> somado a
+<span class="mono">0x01</span> resulta em <span class="mono">0x00</span> e o vai-um é
+descartado. A soma escalar dos mesmos valores produz <span class="mono">0x80820002</span>,
+porque o vai-um do byte menos significativo é propagado para o seguinte.</p>
+
+<!-- ═══════════════════════════════ 3 ═══════════════════════════════ -->
+<h1 id="s3">Decisões de projeto</h1>
+
+<h2 id="s3-1">Relação com a Figura 4.66 do livro-texto</h2>
+
+<p>A Figura 4.66 de Patterson e Hennessy (2021) representa o caminho de dados com pipeline
+de cinco estágios, encaminhamento e detecção de hazards, e é a referência da CPU base. Como
+o enunciado observa, ela omite detalhes relevantes, que foram completados na base: a
+interface de carga das memórias, o sinal de pausa, o reset, o bypass do banco de
+registradores e o multiplexador que entrega o PC à ULA no <span class="mono">auipc</span>
+(MEDEIROS <em>et al.</em>, 2026b).</p>
+
+<p>A extensão vetorial não altera essa organização. Ela acrescenta, dentro de ID e de EX,
+unidades que trabalham em paralelo às escalares: em ID, o
+<span class="mono">ImmediateGenerator_Vetorial</span> ao lado do gerador escalar; em EX, a
+<span class="mono">ALU_Vetorial</span> ao lado da <span class="mono">ALU_32</span>, com os
+mesmos operandos. Em cada ponto, um multiplexador escolhe qual saída segue adiante
+(<span class="mono">ImmediateMux_32</span> e <span class="mono">ALUOutputMux_32</span>). Nenhum
+registrador de pipeline ganhou campo novo: o <span class="mono">ALUControl_32</span> fica em EX e
+extrai o código <span class="mono">vs</span> do <span class="mono">funct7</span>, que já atravessava
+ID/EX (nos formatos I e U, os bits 31:30 da instrução são os dois bits altos do
+<span class="mono">funct7</span>).</p>
+
+<h2 id="s3-2">Unidades paralelas em vez de uma ULA única</h2>
+
+<p>A alternativa seria uma ULA única com um sinal de modo, escalar ou vetorial. Ela foi
+descartada por dois motivos. O primeiro é que misturaria em um só módulo a lógica de duas
+operações diferentes, o que dificulta testar cada uma isoladamente. O segundo é que alterar
+a ULA escalar arriscaria afetar instruções do RV32I já verificadas. Com as unidades
+separadas, a <span class="mono">ALU_32</span> e o <span class="mono">ImmediateGenerator_32</span>
+ficaram byte a byte iguais aos da base, o que foi conferido comparando os arquivos.</p>
+
+<p>O custo é área: as duas ULAs calculam sempre, e o multiplexador descarta uma das saídas.
+Em um simulador isso não pesa; em hardware real, uma ULA unificada economizaria os
+somadores duplicados.</p>
+
+<h2 id="s3-3">Registradores e pipeline compartilhados</h2>
+
+<p>As instruções vetoriais usam o mesmo banco de registradores, os mesmos registradores de
+pipeline, as mesmas memórias, a unidade de encaminhamento e a unidade de detecção de
+load-use do código escalar. Com isso, os mecanismos de pipeline, de memória, de pausa e de
+reset continuam valendo sem modificação, porque o hardware que os implementa é o mesmo.
+Além das unidades novas, foram necessárias duas adaptações em módulos que já
+existiam, descritas na seção 5.4: o decodificador passou a informar quais registradores cada formato vetorial lê, e o
+multiplexador do operando A passou a entregar o PC também no
+<span class="mono">vauipc</span>.</p>
+
+<h2 id="s3-4">Observabilidade</h2>
+
+<p>Para que os estados internos da ULA possam ser aferidos (requisito R10), as saídas
+<span class="mono">DebugCarry</span> e <span class="mono">DebugOverflow</span>, que tinham 1
+bit, passaram a ter 8 bits. Nas instruções vetoriais, o bit <em>i</em> indica o vai-um (ou o
+estouro com sinal) do campo cujo último nibble é o nibble <em>i</em>; na subtração, vai-um
+igual a 1 indica que não houve empréstimo. Em um <span class="mono">vadd.8</span>, o campo 0
+ocupa os nibbles 0 e 1, e seu vai-um aparece no bit 1; em um <span class="mono">vadd.4</span>,
+cada bit corresponde a um campo. Nas instruções escalares, só o bit 0 é usado, o que mantém
+o comportamento original. A saída <span class="mono">ID_ALUControl</span>, que mostra a
+palavra de controle da ULA, também passou de 4 para 8 bits, de modo que os campos
+<span class="mono">isvec</span> e <span class="mono">vs</span> da instrução em execução podem ser
+lidos a cada ciclo, e a saída <span class="mono">ID_Immediate</span> mostra o imediato já
+replicado escolhido pelo <span class="mono">ImmediateMux_32</span>.</p>
+
+<!-- ═══════════════════════════════ 4 ═══════════════════════════════ -->
+<h1 id="s4">Codificação das instruções</h1>
+
+<h2 id="s4-1">Espaço de opcodes</h2>
+
+<p>A especificação reserva quatro opcodes principais, de <span class="mono">custom-0</span> a
+<span class="mono">custom-3</span>, que as extensões padrão futuras vão evitar e que a especificação
+recomenda para extensões próprias no formato base de 32 bits (RISC-V INTERNATIONAL, 2026). As instruções vetoriais foram
+codificadas nesse espaço, um opcode por formato (Tabela 5), o que as mantém sem conflito com
+o RV32I e com qualquer extensão padrão futura (requisito R9).</p>
+
+<table>
+  <caption>Opcodes das instruções vetoriais. Usar um opcode por formato deixa o decodificador
+  separar os formatos só pelo opcode, como já fazia com o RV32I.</caption>
+  <thead><tr><th style="width:12%">Formato</th><th style="width:26%">Opcode</th><th style="width:22%">Espaço</th><th>Instruções</th></tr></thead>
+  <tbody>
+    <tr><td>R</td><td class="mono">0001011 (0x0B)</td><td>custom-0</td><td>vadd, vsub, vsll, vsrl</td></tr>
+    <tr><td>I</td><td class="mono">0101011 (0x2B)</td><td>custom-1</td><td>vaddi, vslli, vsrli</td></tr>
+    <tr><td>U</td><td class="mono">1011011 (0x5B)</td><td>custom-2</td><td>vauipc</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-2">Formatos e campos</h2>
+
+<p>A Figura 2 compara os três formatos vetoriais com os formatos do RV32I de que derivam. Em
+todos, <span class="mono">rd</span> e <span class="mono">opcode</span> ficam nos bits 11:7 e
+6:0; nos formatos R e I, <span class="mono">rs1</span> e <span class="mono">funct3</span>
+também ficam no lugar, e no formato R, <span class="mono">rs2</span> fica nos bits 24:20. O
+formato U, como o do <span class="mono">auipc</span>, não tem <span class="mono">rs1</span>,
+<span class="mono">rs2</span> nem <span class="mono">funct3</span>.</p>
+
+<figure>
+  <img src="IMG_FORMATOS" style="width:160mm">
+  <figcaption>Formatos vetoriais (em negrito) ao lado dos formatos do RV32I. Em laranja, o
+  que a extensão acrescenta; em amarelo, o imediato que encolheu para dar lugar ao código
+  <span class="mono">vs</span>. A comparação mostra que o banco de registradores continua
+  sendo lido a partir dos mesmos bits.</figcaption>
+</figure>
+
+<p>No formato R, <span class="mono">vs</span> ocupa os dois bits menos significativos de
+<span class="mono">funct7</span>, e o bit 30 distingue <span class="mono">vsub</span> de
+<span class="mono">vadd</span>, como distingue <span class="mono">sub</span> de
+<span class="mono">add</span> no RV32I. Os bits 29:27 ficam em zero, reservados. O
+<span class="mono">funct3</span> escolhe a operação: <span class="mono">000</span> para soma e
+subtração, <span class="mono">001</span> para deslocamento à esquerda e <span class="mono">101</span>
+para deslocamento à direita, os mesmos valores do RV32I.</p>
+
+<p>Nos formatos I e U, <span class="mono">vs</span> ocupa os bits 31:30. No formato I, o
+imediato de 10 bits com sinal ocupa os bits 29:20 e o <span class="mono">funct3</span> segue a
+mesma convenção do formato R. No formato U, o imediato de 18 bits ocupa os bits 29:12 e é
+deslocado de 12 bits antes de ser somado ao PC.</p>
+
+<h2 id="s4-3">Onde a codificação se afasta das convenções do RV32I</h2>
+
+<p>Ceder dois bits ao código <span class="mono">vs</span> nos formatos I e U tem custos, que
+a Tabela 6 registra junto com a justificativa de cada um.</p>
+
+<table>
+  <caption>Desvios em relação às convenções do RV32I e por que foram aceitos.</caption>
+  <thead><tr><th style="width:30%">Desvio</th><th style="width:35%">Consequência</th><th>Justificativa</th></tr></thead>
+  <tbody>
+    <tr><td>No formato I, o bit de sinal do imediato fica no bit 29, e não no 31</td><td>Quebra a regra do RV32I de que o sinal de todo imediato está no bit 31, que permite estender o sinal antes de decodificar o formato</td><td>Só o gerador de imediato vetorial lê esse campo, e ele só é selecionado quando o opcode é vetorial; o gerador escalar continua estendendo o sinal a partir do bit 31</td></tr>
+    <tr><td>Imediato de 10 bits no formato I, em vez de 12</td><td>Constantes de −512 a 511</td><td>Nos campos de 4 e 8 bits só os bits menos significativos são usados, e deslocamentos nunca passam de 31; constantes maiores cabem em <span class="mono">lui</span> + <span class="mono">addi</span> seguidos de <span class="mono">vadd</span></td></tr>
+    <tr><td>Imediato de 18 bits sem sinal no <span class="mono">vauipc</span>, em vez de 20</td><td>Os bits 31:30 do valor somado ao PC são sempre zero</td><td>Com um PC de 256 palavras, os bits altos nunca são usados</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s4-4">Exemplos codificados</h2>
+
+<p>A Tabela 7 apresenta exemplos de cada formato, gerados pelo script de codificação
+(seção 6.2) e conferidos nos testes do Digital e nos testes de módulo.</p>
+
+<table>
+  <caption>Instruções vetoriais codificadas. Os mesmos valores aparecem nos testes de
+  módulo, o que liga a especificação da seção 4.2 ao comportamento do circuito.</caption>
+  <thead><tr><th style="width:30%">Assembly</th><th style="width:18%">Hexadecimal</th><th>Observação</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">vadd.8 x3, x1, x2</td><td class="mono">0x0220818B</td><td>funct7 = 0000001 (vs = 01)</td></tr>
+    <tr><td class="mono">vadd.16 x4, x1, x2</td><td class="mono">0x0420820B</td><td>funct7 = 0000010 (vs = 10)</td></tr>
+    <tr><td class="mono">vsub.16 x3, x1, x2</td><td class="mono">0x4420818B</td><td>funct7 = 0100010 (sub = 1, vs = 10)</td></tr>
+    <tr><td class="mono">vaddi.8 x1, x0, 5</td><td class="mono">0x405000AB</td><td>vs = 01 nos bits 31:30; imediato 5</td></tr>
+    <tr><td class="mono">vauipc.8 x5, 1</td><td class="mono">0x400012DB</td><td>vs = 01 nos bits 31:30; imediato 1</td></tr>
+  </tbody>
+</table>
+
+<p>Como ilustração, o <span class="mono">vadd.8 x3, x1, x2</span> é montado campo a campo:
+<span class="mono">funct7 = 0000001</span>, <span class="mono">rs2 = 00010</span>,
+<span class="mono">rs1 = 00001</span>, <span class="mono">funct3 = 000</span>,
+<span class="mono">rd = 00011</span> e <span class="mono">opcode = 0001011</span>. Juntos, esses
+campos formam <span class="mono">0000001 00010 00001 000 00011 0001011</span>, que em
+hexadecimal é <span class="mono">0x0220818B</span>.</p>
+
+<!-- ═══════════════════════════════ 5 ═══════════════════════════════ -->
+<h1 id="s5">Projeto do circuito</h1>
+
+<h2 id="s5-1">Visão geral das mudanças</h2>
+
+<p>As alterações em relação à CPU base estão concentradas em ID e EX. Quatro módulos foram
+criados e quatro foram alterados, todos em Verilog, no mesmo estilo dos demais, e executados
+pelo Digital como componentes externos por meio do Icarus Verilog. Os outros 19 módulos são
+idênticos aos da base, o que foi conferido comparando os arquivos. A Figura 3 situa cada
+mudança no seu estágio, e a Tabela 8 descreve os módulos.</p>
+
+<figure>
+  <img src="IMG_BLOCOS" style="width:160mm">
+  <figcaption>Módulos da CPU por estágio. Em contorno cheio, os quatro módulos novos; em
+  tracejado, os quatro alterados; os demais são os da CPU base, sem alteração. A figura
+  mostra que a extensão fica contida em ID e EX.</figcaption>
+</figure>
+
+<table>
+  <caption>Módulos criados e alterados, com o papel de cada um na extensão.</caption>
+  <thead><tr><th style="width:33%">Módulo</th><th style="width:12%">Situação</th><th>Função</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">ALU_Vetorial</td><td>novo</td><td>soma, subtração e deslocamentos por campo, com carry e overflow por campo</td></tr>
+    <tr><td class="mono">ALUOutputMux_32</td><td>novo</td><td>escolhe o resultado da ULA escalar ou da vetorial e calcula o sinal Zero</td></tr>
+    <tr><td class="mono">ImmediateGenerator_Vetorial</td><td>novo</td><td>monta o imediato replicado (formato I) ou de 18 bits (formato U) e emite IsVec</td></tr>
+    <tr><td class="mono">ImmediateMux_32</td><td>novo</td><td>escolhe entre o imediato escalar e o vetorial, comandado por IsVec</td></tr>
+    <tr><td class="mono">ControlUnit_32</td><td>alterado</td><td>reconhece os três opcodes vetoriais</td></tr>
+    <tr><td class="mono">ALUControl_32</td><td>alterado</td><td>saída ampliada para 8 bits (operação, isvec e vs)</td></tr>
+    <tr><td class="mono">InstructionDecoder_32</td><td>alterado</td><td>informa quais formatos vetoriais leem rs1 e rs2</td></tr>
+    <tr><td class="mono">ALUInputAMux_32</td><td>alterado</td><td>entrega o PC à ULA também no vauipc</td></tr>
+  </tbody>
+</table>
+
+<p>A Figura 4 mostra o circuito completo no Digital, exportado do próprio
+<span class="mono">CPU_RISCV.dig</span>, com cada módulo pintado na cor do seu estágio e os
+módulos da extensão contornados em vermelho. As Figuras 5 e 6, adiante, ampliam as duas
+regiões alteradas.</p>
+
+<figure class="pagina">
+  <img src="IMG_CPU">
+  <figcaption>Circuito completo no Digital (<span class="mono">CPU_RISCV.dig</span>), girado
+  para ocupar a página. Cores: azul IF, verde ID, amarelo EX, laranja MEM, rosa WB, cinza
+  registradores de pipeline; contorno vermelho cheio para módulo novo e tracejado para
+  alterado. A figura serve para localizar as regiões ampliadas nas Figuras 5 e 6.</figcaption>
+</figure>
+
+<h2 id="s5-2">Decodificação e controle</h2>
+
+<p>A <span class="mono">ControlUnit_32</span> passou a reconhecer os três opcodes vetoriais.
+No formato R, ela ativa só a escrita no registrador; nos formatos I e U, ativa também a
+seleção do imediato como segundo operando. Para os três, o <span class="mono">ALUOp</span>
+recebe o valor <span class="mono">11</span>, que não era usado, e a decodificação fina fica
+com o <span class="mono">ALUControl_32</span>, que fica em EX e recebe o opcode, o
+<span class="mono">funct3</span> e o <span class="mono">funct7</span> pelo registrador ID/EX. A saída do
+<span class="mono">ALUControl_32</span> passou de 4 para 8 bits (Tabela 9). Os quatro bits
+menos significativos preservam a codificação da ULA escalar, e por isso a
+<span class="mono">ALU_32</span> recebe só esse campo, sem alteração.</p>
+
+<table>
+  <caption>Saída de 8 bits do <span class="mono">ALUControl_32</span>. Nas escalares, os
+  bits 7:4 são sempre zero, o que foi conferido em 2.000 instruções aleatórias (seção 6.3).</caption>
+  <thead><tr><th style="width:12%">Bits</th><th style="width:18%">Nome</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td>3:0</td><td>op</td><td><span class="mono">0010</span> soma, <span class="mono">0110</span> subtração, <span class="mono">0100</span> deslocamento à esquerda, <span class="mono">0101</span> deslocamento à direita (mais as operações escalares já existentes)</td></tr>
+    <tr><td>4</td><td>isvec</td><td>1 nas instruções vetoriais</td></tr>
+    <tr><td>5</td><td>reservado</td><td>sem uso neste projeto</td></tr>
+    <tr><td>7:6</td><td>vs</td><td>largura do campo, vinda de <span class="mono">funct7[1:0]</span> no formato R e dos bits 31:30 nos formatos I e U</td></tr>
+  </tbody>
+</table>
+
+<p>Em paralelo ao gerador escalar, o <span class="mono">ImmediateGenerator_Vetorial</span>
+trata os dois formatos com imediato. No formato I, ele estende o sinal do valor de 10 bits e o
+ajusta à largura: nos campos de 4 e 8 bits, replica os 4 ou 8 bits menos significativos; nos
+de 16 bits, replica os 16 bits menos significativos do valor estendido; nos de 32 bits, usa o
+valor estendido. No formato U, monta o valor de 18 bits deslocado de 12. O módulo emite
+<span class="mono">IsVec = 1</span> quando o opcode é o do formato I ou U vetorial, e o
+<span class="mono">ImmediateMux_32</span> usa esse sinal para escolher o imediato que segue
+para ID/EX (Figura 5).</p>
+
+<figure>
+  <img src="IMG_RECID" style="width:120mm">
+  <figcaption>Região de ID no circuito: os dois geradores de imediato recebem a mesma
+  instrução, e o <span class="mono">IsVec</span> do gerador vetorial comanda o
+  <span class="mono">ImmediateMux_32</span>. A figura mostra que o caminho escalar continua
+  intacto, apenas passando por um multiplexador.</figcaption>
+</figure>
+
+<h2 id="s5-3">Execução (EX)</h2>
+
+<p>Em EX, o <span class="mono">ALUControl</span> de 8 bits é dividido por um distribuidor do
+Digital: o campo <span class="mono">op</span> segue para as duas ULAs, o campo
+<span class="mono">vs</span> para a <span class="mono">ALU_Vetorial</span> e o bit
+<span class="mono">isvec</span> para o <span class="mono">ALUOutputMux_32</span>. As duas ULAs
+recebem os mesmos operandos e calculam sempre; o multiplexador deixa passar o resultado, o
+carry e o overflow da unidade correspondente e calcula o sinal Zero a partir do resultado
+final, de modo que o desvio condicional continua funcionando (Figura 6). Nas escalares, os 8
+bits de carry e de overflow recebem o valor da ULA escalar no bit 0.</p>
+
+<figure>
+  <img src="IMG_RECEX" style="width:150mm">
+  <figcaption>Região de EX no circuito: distribuidor do <span class="mono">ALUControl</span>
+  (no alto, à direita da <span class="mono">ALU_32</span>), <span class="mono">ALU_32</span>, <span class="mono">ALU_Vetorial</span>
+  e <span class="mono">ALUOutputMux_32</span>. As setas são túneis do Digital, que ligam pontos
+  de mesmo nome sem desenhar o fio. A figura mostra que as duas ULAs dividem os operandos
+  e só o multiplexador final as distingue.</figcaption>
+</figure>
+
+<p>Por dentro, a <span class="mono">ALU_Vetorial</span> trata o operando como oito blocos de
+4 bits. Na soma e na subtração, percorre os blocos do menos para o mais significativo,
+somando em cada um o nibble de A, o nibble de B (ou do complemento de B, na subtração) e um
+vai-um de entrada, como um somador em cascata. Para que a propagação pare nas fronteiras,
+duas máscaras de 8 bits escolhidas por <span class="mono">vs</span> indicam quais blocos
+iniciam e quais terminam um campo. Nos blocos que iniciam um campo, o vai-um de entrada é
+forçado a 0 na soma e a 1 na subtração, o que completa em cada campo a conta
+A + (complemento de B) + 1. A Figura 7 mostra a cadeia para campos de 8 bits.</p>
+
+<figure>
+  <img src="IMG_CADEIA" style="width:160mm">
+  <figcaption>Cadeia de oito somadores de 4 bits da <span class="mono">ALU_Vetorial</span>
+  com <span class="mono">vs = 01</span>. Os blocos pares iniciam um campo e recebem o vai-um
+  de entrada fixo; os ímpares terminam um campo e registram carry e overflow. A figura
+  mostra como o mesmo somador serve às quatro larguras, mudando só as máscaras.</figcaption>
+</figure>
+
+<p>Nos blocos que terminam um campo, o bit correspondente de <span class="mono">Carry</span>
+recebe o vai-um de saída do bloco, e o de <span class="mono">Overflow</span> vale 1 quando os
+dois operandos têm o mesmo sinal no bit mais alto do campo e o resultado tem sinal oposto
+(na subtração, com o segundo operando complementado). Os demais bits ficam em zero.</p>
+
+<p>Os deslocamentos são calculados de forma independente em cada campo. Para um campo de
+largura <em>w</em>, o valor é estendido com zeros, deslocado e truncado para <em>w</em> bits,
+o que descarta o que ultrapassa o campo. A quantidade de posições é formada pelos
+log<sub>2</sub>(<em>w</em>) bits menos significativos do campo de B, o que equivale a tomar o
+valor módulo <em>w</em> (2 bits para <em>w</em> = 4, 3 para 8, 4 para 16 e 5 para 32). Por
+fim, um seletor escolhe, conforme <span class="mono">op</span>, o resultado da soma, da
+subtração ou de um dos deslocamentos; para qualquer outro código, o resultado é zero.</p>
+
+<h2 id="s5-4">Interação com o pipeline</h2>
+
+<p>As instruções vetoriais passam pelo mesmo pipeline e usam os mesmos mecanismos de hazard
+da base, com duas adaptações. A primeira foi no <span class="mono">InstructionDecoder_32</span>,
+que informa à unidade de detecção de hazards quais registradores a instrução lê: o formato R
+vetorial lê <span class="mono">rs1</span> e <span class="mono">rs2</span>, o formato I só
+<span class="mono">rs1</span>, e o formato U nenhum. Sem isso, um <span class="mono">lw</span>
+seguido de uma vetorial que usa o dado carregado não pararia o pipeline. A segunda foi no
+<span class="mono">ALUInputAMux_32</span>, que entregava o PC como operando A só no
+<span class="mono">auipc</span> e passou a entregá-lo também no <span class="mono">vauipc</span>.</p>
+
+<p>A Figura 8 mostra a ocupação do pipeline em um programa curto que combina os três
+formatos vetoriais com <span class="mono">sw</span> e <span class="mono">lw</span>. Ela foi
+reconstruída dos sinais reais do circuito, simulados no Icarus Verilog a partir do netlist
+do <span class="mono">.dig</span> (seção 6.5): o PC, o <span class="mono">PCWrite</span> da
+unidade de hazard e os seletores de encaminhamento.</p>
+
+<figure>
+  <img src="IMG_PIPE" style="width:160mm">
+  <figcaption>Ocupação do pipeline, ciclo a ciclo, com instruções vetoriais (EX em vermelho).
+  No ciclo 4, o <span class="mono">vadd.8</span> recebe os dois operandos por encaminhamento
+  EX/MEM; no ciclo 6, o <span class="mono">vsub.8</span> lê como <span class="mono">rs2</span>
+  o registrador que o <span class="mono">lw</span> ainda está carregando, e a unidade de hazard
+  detecta o load-use e segura o pipeline, de modo que o ID do <span class="mono">vsub.8</span> se
+repete no ciclo 7 (hachurado); no ciclo 8, o dado chega por MEM/WB. A figura
+  comprova que as vetoriais usam os mecanismos de hazard da base sem caso especial.</figcaption>
+</figure>
+
+<!-- ═══════════════════════════════ 6 ═══════════════════════════════ -->
+<h1 id="s6">Verificação</h1>
+
+<h2 id="s6-1">Estratégia em quatro níveis</h2>
+
+<p>A verificação combina quatro recursos, cada um com uma função diferente (Tabela 10). Os
+testes de módulo mostram em qual módulo está uma falha; os testes no Digital mostram que os
+módulos funcionam juntos, com o pipeline e as memórias, no próprio simulador da entrega; a
+simulação do circuito completo no Icarus permite rodar centenas de programas e comparar o
+estado inteiro da CPU; e a injeção de defeitos mede se os testes de fato detectam erros.</p>
+
+<table>
+  <caption>Os quatro níveis de verificação e o que cada um responde.</caption>
+  <thead><tr><th style="width:22%">Nível</th><th style="width:28%">Ferramenta</th><th>Pergunta que responde</th></tr></thead>
+  <tbody>
+    <tr><td>Módulo</td><td>Icarus Verilog + <span class="mono">t_modulos.py</span></td><td>Cada módulo novo ou alterado calcula o que o modelo de referência diz?</td></tr>
+    <tr><td>Circuito no Digital</td><td>casos de teste do <span class="mono">CPU_RISCV.dig</span></td><td>Programas completos produzem os registradores esperados no circuito entregue?</td></tr>
+    <tr><td>Circuito no Icarus</td><td>netlist do <span class="mono">.dig</span> + <span class="mono">t_vrand.py</span></td><td>Programas aleatórios que misturam escalares e vetoriais deixam o estado igual ao do modelo?</td></tr>
+    <tr><td>Poder de detecção</td><td><span class="mono">mutantes.py</span></td><td>Se um módulo tiver um defeito plausível, algum teste falha?</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s6-2">Modelo de referência e scripts em Python</h2>
+
+<p>O script <span class="mono">vetorial.py</span> reúne a codificação e o modelo de
+referência. Para a codificação, monta as palavras de 32 bits das instruções vetoriais
+(funções para os formatos R, I e U) e de instruções escalares auxiliares
+(<span class="mono">lui</span>, <span class="mono">addi</span>, <span class="mono">lw</span>,
+<span class="mono">sw</span>). Para o modelo, calcula, campo a campo, o resultado de cada
+operação nas quatro larguras, além do carry e do overflow que a ULA deve exportar. Como parte
+da definição aritmética das operações (seção 2.2), e não do Verilog, serve de comparação
+independente do circuito.</p>
+
+<p>O script <span class="mono">gerar_testes.py</span> usa o primeiro para construir os casos
+de teste do Digital: para cada caso, monta um programa curto, calcula os valores esperados e
+grava o caso no <span class="mono">CPU_RISCV.dig</span>, no formato que o Digital executa.
+Antes de gravar, remove os casos <span class="mono">vec_</span> de uma execução anterior, de
+modo que pode ser rodado de novo sem duplicar testes. Os valores aleatórios usam semente
+fixa (580), o que torna os testes reprodutíveis.</p>
+
+<h2 id="s6-3">Testes de módulo</h2>
+
+<p>Cada módulo novo tem um testbench em Verilog (Tabela 11). Esses testbenches imprimem as
+saídas para inspeção, mas não as comparam com valores esperados; por isso foram
+complementados pelo <span class="mono">t_modulos.py</span>, que gera testbenches com milhares
+de vetores, roda no Icarus Verilog e compara cada saída com o modelo de referência,
+sem conferência visual (Tabela 12). Durante o desenvolvimento, o <span class="mono">tb_alu_mux.v</span> deixou
+de compilar, porque ainda usava uma porta <span class="mono">opcode</span> que o
+<span class="mono">ImmediateMux_32</span> deixou de ter; a porta foi trocada por
+<span class="mono">IsVec</span>.</p>
+
+<table>
+  <caption>Testbenches de inspeção, na pasta <span class="mono">verificacao/testbenches</span>.
+  Todos compilam e rodam no Icarus Verilog 12.0; a saída de cada um está no Anexo B.</caption>
+  <thead><tr><th style="width:28%">Arquivo</th><th>O que exercita</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">tb_minha.v</td><td><span class="mono">ALU_Vetorial</span>: resultado, carry e overflow por campo</td></tr>
+    <tr><td class="mono">tb_imm.v, tb_imm2.v</td><td><span class="mono">ImmediateGenerator_Vetorial</span> e <span class="mono">ImmediateMux_32</span>: valor replicado e IsVec</td></tr>
+    <tr><td class="mono">tb_ctrl.v</td><td>decodificador, <span class="mono">ControlUnit_32</span> e <span class="mono">ALUControl_32</span> para as vetoriais</td></tr>
+    <tr><td class="mono">tb_alu_mux.v</td><td><span class="mono">ALUOutputMux_32</span> e <span class="mono">ImmediateMux_32</span>: seleção, carry, overflow e Zero</td></tr>
+  </tbody>
+</table>
+
+<table>
+  <caption>Testes de módulo autoconferidos (<span class="mono">t_modulos.py</span>). A última
+  linha roda os decodificadores da CPU base e da vetorial sobre as mesmas instruções
+  escalares e exige saídas iguais, o que mostra que a decodificação do RV32I não mudou.</caption>
+  <thead><tr><th>Módulos</th><th style="width:44%">Vetores</th><th class="c" style="width:14%">Conferem</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">ALU_Vetorial</td><td>4 operações × 4 larguras × (169 pares de borda + 500 aleatórios)</td><td class="c">10.704 / 10.704</td></tr>
+    <tr><td class="mono">ImmediateGenerator_Vetorial + ImmediateMux_32</td><td>os 1.024 imediatos de 10 bits em cada largura, 256 <span class="mono">vauipc</span> por largura, 512 não vetoriais</td><td class="c">5.632 / 5.632</td></tr>
+    <tr><td class="mono">InstructionDecoder_32 + ControlUnit_32 + ALUControl_32</td><td>as 8 instruções vetoriais nas 4 larguras, com registradores e imediatos aleatórios</td><td class="c">1.280 / 1.280</td></tr>
+    <tr><td>Decodificação das escalares (base × vetorial)</td><td>2.000 instruções do subconjunto RV32I com campos aleatórios</td><td class="c">2.000 / 2.000</td></tr>
+    <tr class="total"><td>Total</td><td></td><td class="c">19.616 / 19.616</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s6-4">Testes embutidos no Digital</h2>
+
+<p>Os casos vetoriais ficam no próprio <span class="mono">CPU_RISCV.dig</span>, ao lado dos
+35 casos da CPU base e de um caso preliminar (<span class="mono">v_add</span>) usado durante
+o desenvolvimento. Cada caso carrega um programa pela interface de carga das memórias, libera
+a CPU, aguarda a execução e confere pelas saídas de depuração os valores de
+<span class="mono">x1</span> a <span class="mono">x4</span>. São 32 casos vetoriais, em cinco
+famílias (Tabela 13); a lista completa está no Anexo A.</p>
+
+<table>
+  <caption>Famílias de casos vetoriais embutidos no Digital.</caption>
+  <thead><tr><th style="width:30%">Família</th><th class="c" style="width:9%">Casos</th><th>O que cobre</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">vec_add, vec_sub, vec_sll, vec_srl</td><td class="c">16</td><td>formato R nas quatro larguras (4 e 8 em um programa, 16 e 32 em outro), com um caso de valores de borda e um pseudoaleatório para cada par</td></tr>
+    <tr><td class="mono">vec_addi, vec_slli, vec_srli</td><td class="c">6</td><td>formato I, com imediato replicado, inclusive negativo</td></tr>
+    <tr><td class="mono">vec_auipc</td><td class="c">2</td><td><span class="mono">vauipc</span> com PC diferente de zero, nas quatro larguras</td></tr>
+    <tr><td class="mono">vec_hazard</td><td class="c">5</td><td>encaminhamento entre vetoriais e de escalar para vetorial, load-use com o dado em <span class="mono">rs1</span> e em <span class="mono">rs2</span>, destino <span class="mono">x0</span></td></tr>
+    <tr><td class="mono">vec_debug</td><td class="c">3</td><td><span class="mono">DebugCarry</span> e <span class="mono">DebugOverflow</span> de 8 bits, conferidos no ciclo em que a vetorial está em EX</td></tr>
+    <tr class="total"><td>Total</td><td class="c">32</td><td></td></tr>
+  </tbody>
+</table>
+
+<p>Os casos de borda usam valores que provocam o corte do vai-um nas fronteiras e
+deslocamentos maiores que a largura do campo. Nos casos de depuração, um
+<span class="mono">vadd.8</span> com <span class="mono">0xFF + 0x01</span> deve gerar
+<span class="mono">DebugCarry = 0x02</span>; com <span class="mono">0x7F + 0x01</span>,
+<span class="mono">DebugOverflow = 0x02</span>; e um <span class="mono">vsub.8</span> com
+<span class="mono">0 − 1</span> no campo 0 deve gerar <span class="mono">DebugCarry = 0xA8</span>
+(vai-um nos campos 1 a 3, que não têm empréstimo, e não no campo 0). O caso
+<span class="mono">vec_hazard_load_use_rs2</span> foi acrescentado depois que a
+injeção de defeitos (seção 6.6) mostrou que nenhum caso exercitava um load-use em
+<span class="mono">rs2</span> de uma vetorial.</p>
+
+<h2 id="s6-5">Circuito completo no Icarus Verilog</h2>
+
+<p>Para rodar centenas de programas e comparar o estado inteiro da CPU, e não só
+<span class="mono">x1</span> a <span class="mono">x4</span>, foi reaproveitado o fluxo da CPU
+base (MEDEIROS <em>et al.</em>, 2026b): um script lê o <span class="mono">CPU_RISCV.dig</span>,
+reconstrói as ligações pela geometria dos fios e gera um <span class="mono">top.v</span> que
+instancia os mesmos 27 módulos com as mesmas conexões. Assim, o teste exercita o circuito
+montado, não uma reescrita dele. O leitor do netlist foi estendido para o distribuidor do
+Digital, que só aparece na versão vetorial, e o modelo de referência da base foi estendido
+com as oito instruções vetoriais, decodificadas a partir dos bits e calculadas pelo
+<span class="mono">vetorial.py</span>.</p>
+
+<p>O gerador de programas aleatórios (<span class="mono">t_vrand.py</span>) mistura as oito
+vetoriais, em larguras sorteadas, com as 21 escalares, usando poucos registradores para
+forçar dependências. Ao fim de cada programa, os 32 registradores e as 256 palavras da
+memória de dados são comparados com o modelo. A Tabela 14 resume os resultados.</p>
+
+<table>
+  <caption>Verificação do circuito completo no Icarus Verilog 12.0. As contagens de
+  encaminhamento e de parada mostram que os programas de fato exercitaram os hazards.</caption>
+  <thead><tr><th>Bateria</th><th class="c" style="width:14%">Resultado</th><th style="width:46%">Cobertura</th></tr></thead>
+  <tbody>
+    <tr><td>Programas <span class="mono">.hex</span> do grupo (14 da base e <span class="mono">v_add</span>)</td><td class="c">15 / 15</td><td>todas as 21 escalares e <span class="mono">vadd</span> em duas larguras</td></tr>
+    <tr><td>Casos dirigidos de hazard da base</td><td class="c">19 / 19</td><td>encaminhamento, load-use, desvios, <span class="mono">x0</span></td></tr>
+    <tr><td>Aleatórios só escalares (seed 1)</td><td class="c">400 / 400</td><td>19.960 instruções executadas</td></tr>
+    <tr><td>Aleatórios com vetoriais (seeds 1 e 7)</td><td class="c">800 / 800</td><td>40.491 instruções executadas, 14.701 vetoriais; 5.148 ciclos com encaminhamento EX/MEM, 2.964 com MEM/WB, 329 paradas por load-use</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s6-6">Poder de detecção dos testes</h2>
+
+<p>Testes que passam só dizem algo se falhariam diante de um erro. Para medir isso, o script
+<span class="mono">mutantes.py</span> injeta seis defeitos plausíveis, um por vez, em cópias
+dos módulos da extensão, e roda as duas baterias de circuito sobre cada versão defeituosa: os
+casos <span class="mono">vec_</span> do Digital e 200 programas aleatórios no Icarus (seed 3).
+A Tabela 15 e a Figura 9 mostram quantos testes cada defeito derruba.</p>
+
+<table>
+  <caption>Defeitos injetados e testes que falham com cada um (<span class="mono">mutantes.py</span>,
+  30/11/2026). Os demais casos do Digital são os 35 da base e o <span class="mono">v_add</span>;
+  o único deles que falha (com o carry atravessando a fronteira) é o <span class="mono">v_add</span>,
+  que também é vetorial. Os casos da base não percebem defeitos da extensão, como esperado.</caption>
+  <thead><tr><th>Defeito injetado</th><th style="width:22%">Módulo</th><th class="c" style="width:11%">Casos <span class="mono">vec_</span> do Digital</th><th class="c" style="width:11%">Demais casos do Digital</th><th class="c" style="width:11%">Aleatórios</th></tr></thead>
+  <tbody>
+    <tr><td>carry atravessa a fronteira dos campos de 8 bits</td><td class="mono">ALU_Vetorial</td><td class="c">8/32</td><td class="c">1/36</td><td class="c">34/200</td></tr>
+    <tr><td>deslocamento de 8 bits sem o módulo w (usa 4 bits de B)</td><td class="mono">ALU_Vetorial</td><td class="c">4/32</td><td class="c">0/36</td><td class="c">19/200</td></tr>
+    <tr><td>imediato de 16 bits sem extensão de sinal</td><td class="mono">ImmediateGenerator_Vetorial</td><td class="c">1/32</td><td class="c">0/36</td><td class="c">17/200</td></tr>
+    <tr><td><span class="mono">vauipc</span> sem o PC no operando A</td><td class="mono">ALUInputAMux_32</td><td class="c">2/32</td><td class="c">0/36</td><td class="c">104/200</td></tr>
+    <tr><td>vetorial R não informa que lê rs2 (load-use perdido)</td><td class="mono">InstructionDecoder_32</td><td class="c">1/32</td><td class="c">0/36</td><td class="c">1/200</td></tr>
+    <tr><td><span class="mono">vsub</span> decodificado como <span class="mono">vadd</span></td><td class="mono">ALUControl_32</td><td class="c">8/32</td><td class="c">0/36</td><td class="c">67/200</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="IMG_MUT" style="width:160mm">
+  <figcaption>Fração dos testes que falham com cada defeito injetado, nas duas baterias.
+  Nenhuma barra é zero, o que significa que todos os defeitos foram detectados; a figura
+  também mostra que as duas baterias se complementam (o defeito no <span class="mono">vauipc</span>
+  derruba poucos casos do Digital e metade dos aleatórios).</figcaption>
+</figure>
+
+<p>Os seis defeitos foram detectados pelas duas baterias. O mais difícil foi o do
+decodificador que deixa de informar o uso de <span class="mono">rs2</span>: ele só se
+manifesta quando um <span class="mono">lw</span> é seguido imediatamente por uma vetorial do
+formato R que usa o dado carregado como segundo operando, situação que apareceu em apenas um
+dos 200 programas aleatórios. Na primeira rodada, nenhum dos 31 casos vetoriais originais o
+detectava; o caso <span class="mono">vec_hazard_load_use_rs2</span> foi criado para cobri-lo.</p>
+
+<!-- ═══════════════════════════════ 7 ═══════════════════════════════ -->
+<h1 id="s7">Resultados</h1>
+
+<p>Os casos do Digital foram executados em linha de comando, com
+<span class="mono">java -cp Digital.jar CLI test -circ CPU_RISCV.dig</span>, no Digital 0.31.
+O arquivo tem 68 casos: 35 da CPU base, o caso preliminar <span class="mono">v_add</span> e os
+32 vetoriais. Todos passaram, assim como o caso do circuito auxiliar
+<span class="mono">ALU_Test.dig</span>. Os testes de módulo e de circuito no Icarus Verilog
+também terminaram sem divergência (Tabela 16).</p>
+
+<table>
+  <caption>Resultado de todas as baterias, executadas em 30/11/2026.</caption>
+  <thead><tr><th>Bateria</th><th class="c" style="width:22%">Resultado</th></tr></thead>
+  <tbody>
+    <tr><td>Casos do Digital da CPU base</td><td class="c">35 / 35</td></tr>
+    <tr><td>Caso preliminar <span class="mono">v_add</span></td><td class="c">1 / 1</td></tr>
+    <tr><td>Casos vetoriais do Digital</td><td class="c">32 / 32</td></tr>
+    <tr><td>Testes de módulo autoconferidos</td><td class="c">19.616 / 19.616</td></tr>
+    <tr><td>Programas do grupo e casos dirigidos no circuito (Icarus)</td><td class="c">34 / 34</td></tr>
+    <tr><td>Programas aleatórios no circuito (Icarus)</td><td class="c">1.200 / 1.200</td></tr>
+    <tr><td>Defeitos injetados detectados</td><td class="c">6 / 6</td></tr>
+  </tbody>
+</table>
+
+<p>A Tabela 17 relaciona cada requisito da Tabela 1 à evidência que o comprova. Os requisitos
+de memória, carga, pausa e reset são cumpridos pela CPU base, e os casos da base que os
+exercitam continuam passando depois da extensão, o que mostra que as alterações em ID e EX
+não os afetaram.</p>
+
+<table>
+  <caption>Requisitos do enunciado e as evidências que os comprovam.</caption>
+  <thead><tr><th class="c" style="width:7%">#</th><th style="width:33%">Requisito</th><th>Evidência</th></tr></thead>
+  <tbody>
+    <tr><td class="c">R1</td><td>Extensão vetorial com pipeline de 5 estágios</td><td>32 casos <span class="mono">vec_</span>; Figura 8; casos de hazard vetoriais e da base</td></tr>
+    <tr><td class="c">R2</td><td>Blocos em Verilog no Digital</td><td>4 módulos novos e 4 alterados (Tabela 8), executados pelo Digital como componentes externos</td></tr>
+    <tr><td class="c">R3</td><td>Memórias distintas, uma palavra por ciclo</td><td>CPU base, preservada (Tabela 3); todos os casos carregam o programa pela interface da memória de instruções</td></tr>
+    <tr><td class="c">R4</td><td>Carga assíncrona</td><td>CPU base; caso <span class="mono">p_pausa_e_carga</span>; os casos <span class="mono">vec_</span> usam a mesma carga</td></tr>
+    <tr><td class="c">R5</td><td>CPU parada durante a carga</td><td>CPU base; caso <span class="mono">p_pausa_e_carga</span></td></tr>
+    <tr><td class="c">R6</td><td>Reset</td><td>CPU base; caso <span class="mono">r_reset</span>; todo caso começa com reset</td></tr>
+    <tr><td class="c">R7</td><td>8 instruções vetoriais</td><td>casos <span class="mono">vec_add</span>, <span class="mono">vec_sub</span>, <span class="mono">vec_sll</span>, <span class="mono">vec_srl</span>, <span class="mono">vec_addi</span>, <span class="mono">vec_slli</span>, <span class="mono">vec_srli</span>, <span class="mono">vec_auipc</span>; 800 programas aleatórios</td></tr>
+    <tr><td class="c">R8</td><td>Subconjunto RV32I preservado</td><td>35 casos da base; 15 programas do grupo; 19 casos dirigidos; 400 aleatórios escalares; decodificação idêntica à da base</td></tr>
+    <tr><td class="c">R9</td><td>Codificação aderente ao RISC-V</td><td>opcodes custom-0, custom-1 e custom-2 (seção 4.1); desvios declarados (seção 4.3)</td></tr>
+    <tr><td class="c">R10</td><td>Estados internos aferíveis</td><td>casos <span class="mono">vec_debug</span>; <span class="mono">DebugCarry</span> e <span class="mono">DebugOverflow</span> de 8 bits; caso <span class="mono">d_sinais_de_depuracao</span> da base</td></tr>
+    <tr><td class="c">R11</td><td>Relatório com premissas e projeto do circuito</td><td>seções 1.2, 4 e 5</td></tr>
+  </tbody>
+</table>
+
+<!-- ═══════════════════════════════ 8 ═══════════════════════════════ -->
+<h1 id="s8">Conclusão</h1>
+
+<p>Este relatório apresentou a extensão da CPU RISC-V de 32 bits com pipeline de cinco
+estágios, que passou a executar as versões vetoriais de <span class="mono">add</span>,
+<span class="mono">addi</span>, <span class="mono">auipc</span>, <span class="mono">sub</span>,
+<span class="mono">sll</span>, <span class="mono">slli</span>, <span class="mono">srl</span> e
+<span class="mono">srli</span> sobre campos de 4, 8, 16 e 32 bits. A extensão foi feita sem
+alterar a ULA escalar nem os mecanismos de pipeline da base: acrescentaram-se uma ULA
+vetorial e um gerador de imediato vetorial, que operam em paralelo aos escalares e são
+escolhidos por multiplexadores, e adaptaram-se o decodificador, a unidade de controle, o
+controle da ULA e o multiplexador do operando A. As instruções foram codificadas no espaço
+de opcodes reservado a extensões próprias, com <span class="mono">rd</span>,
+<span class="mono">rs1</span>, <span class="mono">rs2</span> e <span class="mono">funct3</span>
+nas posições do RV32I.</p>
+
+<p>Os resultados indicam que o objetivo foi atingido. Os 68 casos do Digital passaram,
+incluindo os 35 da base, o que mostra que as escalares, as memórias, a carga, a pausa e o
+reset continuam funcionando. No circuito completo, 800 programas aleatórios com mais de 14
+mil instruções vetoriais deixaram o estado da CPU igual ao do modelo, e os seis defeitos
+injetados foram detectados. A injeção de defeitos também encontrou uma lacuna real na
+bateria original (o load-use em <span class="mono">rs2</span>), corrigida com um caso novo.</p>
+
+<p>Permanecem as limitações da seção 1.2: verificação por amostragem, modelo de referência
+escrito junto com o circuito, ausência de load e store vetoriais e vetores nos registradores
+comuns. Como trabalhos futuros, podem-se acrescentar acessos à memória em larguras
+diferentes, um banco de registradores vetoriais separado e uma verificação formal da
+<span class="mono">ALU_Vetorial</span> contra a definição campo a campo.</p>
+
+<!-- ═══════════════════════════════ REFERÊNCIAS ═══════════════════════════════ -->
+<h1 id="referencias" class="sem-numero centro">Referências</h1>
+<div class="referencias">
+  <p>DIGITAL: a digital logic designer and circuit simulator. Versão 0.31. [S. l.]: GitHub,
+  2024. Disponível em: https://github.com/hneemann/Digital. Acesso em: 30 nov. 2026.</p>
+  <p>ICARUS VERILOG. Versão 12.0. [S. l.]: GitHub, 2023. Disponível em:
+  https://github.com/steveicarus/iverilog. Acesso em: 30 nov. 2026.</p>
+  <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>eel580-arquitetura-2026-2</strong>:
+  relatórios, código e dados dos trabalhos práticos de EEL580. [S. l.]: GitHub, 2026a.
+  Disponível em:
+  https://github.com/lkzppm/eel580-arquitetura-2026-2. Acesso em: 1 dez. 2026.</p>
+  <p>MEDEIROS, Lucas Pereira Pacheco de <em>et al.</em> <strong>CPU RISC-V RV32I com pipeline
+  de cinco estágios</strong>: projeto da disciplina. 2026b. Relatório (Arquitetura de
+  Computadores, EEL580), Escola Politécnica, Universidade Federal do Rio de Janeiro, Rio de
+  Janeiro, 2026.</p>
+  <p>PATTERSON, David A.; HENNESSY, John L. <strong>Computer organization and design
+  RISC-V edition</strong>: the hardware/software interface. 2. ed. Cambridge, MA: Morgan
+  Kaufmann, 2021.</p>
+  <p>RISC-V INTERNATIONAL. <strong>The RISC-V instruction set manual</strong>: volume I:
+  unprivileged architecture. Versão 20260120. [S. l.], 2026. Disponível em:
+  https://docs.riscv.org/reference/isa/v20260120/unpriv/rv-32-64g.html. Acesso em: 30 nov. 2026.</p>
+  <p>UNIVERSIDADE FEDERAL DO RIO DE JANEIRO. Escola Politécnica. <strong>Arquitetura de
+  Computadores (EEL580)</strong>: projeto da disciplina, extensão vetorial. Rio de Janeiro,
+  2026. Enunciado.</p>
+</div>
+
+<!-- ═══════════════════════════════ ANEXOS ═══════════════════════════════ -->
+<div class="anexos">
+
+<h1 id="anexoA">Casos de teste vetoriais</h1>
+
+<p>Os 32 casos vetoriais gravados no <span class="mono">CPU_RISCV.dig</span> estão na Tabela
+18. Em todos, os operandos são carregados em <span class="mono">x1</span> e
+<span class="mono">x2</span> com <span class="mono">lui</span> e <span class="mono">addi</span>, e
+os resultados esperados vêm do modelo de referência. Nos casos do formato R, o caso 1 usa os
+valores de borda <span class="mono">x1 = 0x7F80FF01</span> e
+<span class="mono">x2 = 0x01FF0123</span>, e o caso 2 usa valores pseudoaleatórios gerados com
+semente fixa (580).</p>
+
+<table style="page-break-inside: auto">
+  <caption>Casos de teste vetoriais embutidos no Digital, todos com resultado
+  <span class="mono">passed</span> em 30/11/2026.</caption>
+  <thead><tr><th style="width:34%">Casos</th><th style="width:38%">Instruções executadas</th><th>Observação</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">vec_add_4_8_1, vec_add_4_8_2</td><td class="mono">vadd.4 x3, x1, x2; vadd.8 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_add_16_32_1, vec_add_16_32_2</td><td class="mono">vadd.16 x3, x1, x2; vadd.32 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_sub_4_8_1, vec_sub_4_8_2</td><td class="mono">vsub.4 x3, x1, x2; vsub.8 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_sub_16_32_1, vec_sub_16_32_2</td><td class="mono">vsub.16 x3, x1, x2; vsub.32 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_sll_4_8_1, vec_sll_4_8_2</td><td class="mono">vsll.4 x3, x1, x2; vsll.8 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_sll_16_32_1, vec_sll_16_32_2</td><td class="mono">vsll.16 x3, x1, x2; vsll.32 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_srl_4_8_1, vec_srl_4_8_2</td><td class="mono">vsrl.4 x3, x1, x2; vsrl.8 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_srl_16_32_1, vec_srl_16_32_2</td><td class="mono">vsrl.16 x3, x1, x2; vsrl.32 x4, x1, x2</td><td>borda; pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_addi_4_8, vec_addi_16_32</td><td><span class="mono">vaddi</span> com imediato −3, larguras 4 e 8; 16 e 32</td><td><span class="mono">x1</span> pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_slli_4_8, vec_slli_16_32</td><td><span class="mono">vslli</span> com imediato 5, larguras 4 e 8; 16 e 32</td><td><span class="mono">x1</span> pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_srli_4_8, vec_srli_16_32</td><td><span class="mono">vsrli</span> com imediato 9, larguras 4 e 8; 16 e 32</td><td><span class="mono">x1</span> pseudoaleatório</td></tr>
+    <tr><td class="mono">vec_auipc_4_8, vec_auipc_16_32</td><td><span class="mono">vauipc</span> com imediato <span class="mono">0x2ABCD</span>, larguras 4 e 8; 16 e 32</td><td>PC das duas instruções: <span class="mono">0x10</span> e <span class="mono">0x14</span></td></tr>
+    <tr><td class="mono">vec_hazard_forwarding</td><td class="mono">vadd.8 x3, x1, x2; vsub.8 x4, x3, x2</td><td>encaminhamento entre vetoriais</td></tr>
+    <tr><td class="mono">vec_hazard_escalar_para_vetor</td><td class="mono">add x3, x1, x2; vadd.16 x4, x3, x2</td><td>encaminhamento de escalar para vetorial</td></tr>
+    <tr><td class="mono">vec_hazard_load_use</td><td class="mono">sw x1, 0(x0); lw x3, 0(x0); vadd.8 x4, x3, x2</td><td>parada por load-use, dado em <span class="mono">rs1</span></td></tr>
+    <tr><td class="mono">vec_hazard_load_use_rs2</td><td class="mono">sw x1, 0(x0); lw x3, 0(x0); vsub.8 x4, x2, x3</td><td>parada por load-use, dado em <span class="mono">rs2</span> (caso novo)</td></tr>
+    <tr><td class="mono">vec_hazard_x0</td><td class="mono">vadd.8 x0, x1, x2; vadd.8 x3, x0, x2; vsub.4 x4, x0, x2</td><td>escrita em <span class="mono">x0</span> ignorada</td></tr>
+    <tr><td class="mono">vec_debug_carry</td><td><span class="mono">vadd.8</span> com <span class="mono">x1 = 0xFF</span>, <span class="mono">x2 = 0x01</span></td><td><span class="mono">DebugCarry = 0x02</span></td></tr>
+    <tr><td class="mono">vec_debug_overflow</td><td><span class="mono">vadd.8</span> com <span class="mono">x1 = 0x7F</span>, <span class="mono">x2 = 0x01</span></td><td><span class="mono">DebugOverflow = 0x02</span></td></tr>
+    <tr><td class="mono">vec_debug_sub</td><td><span class="mono">vsub.8</span> com <span class="mono">x1 = 0</span>, <span class="mono">x2 = 1</span></td><td><span class="mono">DebugCarry = 0xA8</span></td></tr>
+  </tbody>
+</table>
+
+<h1 id="anexoB">Como reproduzir</h1>
+
+<p>No repositório do grupo, os arquivos estão organizados em três pastas: <span class="mono">cpu</span>,
+com o circuito (<span class="mono">CPU_RISCV.dig</span>), os 27 módulos em Verilog e os programas de teste;
+<span class="mono">verificacao</span>, com os scripts em Python, os testbenches e a simulação
+do circuito completo; e <span class="mono">figuras</span>, com as imagens deste relatório,
+todas geradas por scripts a partir do próprio circuito. Só a pasta <span class="mono">cpu</span>
+(sem o <span class="mono">ALU_Test.dig</span> e os programas de teste) acompanha este relatório,
+e com ela roda o primeiro comando de B.1; os demais comandos usam arquivos do repositório. É preciso ter Java, Python 3 e o
+Icarus Verilog 12; o <span class="mono">Digital.jar</span> não acompanha a entrega e deve ser
+indicado pela variável <span class="mono">DIGITAL</span> ou copiado para a pasta
+<span class="mono">cpu</span>.</p>
+
+<h2>Testes no Digital</h2>
+<pre>cd cpu
+java -cp Digital.jar CLI test -circ CPU_RISCV.dig      # 68 casos
+python3 configurar.py      # antes de abrir no Digital para simular o program.hex interativamente
+java -cp Digital.jar CLI test -circ ALU_Test.dig       # 1 caso (repositório)</pre>
+
+<h2>Verificação no Icarus Verilog</h2>
+<pre>cd verificacao
+./rodar.sh                  # codificação, testes de módulo, circuito completo (cerca de 1 min)
+DIGITAL=../cpu/Digital.jar python3 mutantes.py &gt; mutantes-resultado.md   # cerca de 4 min
+python3 grafico_mutantes.py</pre>
+
+<h2>Testbenches de inspeção</h2>
+<pre>cd cpu
+iverilog -g2005 -o tb ../verificacao/testbenches/tb_minha.v ALU_Vetorial.v &amp;&amp; vvp tb
+iverilog -g2005 -o tb ../verificacao/testbenches/tb_imm.v ImmediateGenerator_Vetorial.v &amp;&amp; vvp tb
+iverilog -g2005 -o tb ../verificacao/testbenches/tb_imm2.v ImmediateGenerator_Vetorial.v ImmediateMux_32.v &amp;&amp; vvp tb
+iverilog -g2005 -o tb ../verificacao/testbenches/tb_ctrl.v InstructionDecoder_32.v ControlUnit_32.v ALUControl_32.v &amp;&amp; vvp tb
+iverilog -g2005 -o tb ../verificacao/testbenches/tb_alu_mux.v ImmediateMux_32.v ALUOutputMux_32.v &amp;&amp; vvp tb</pre>
+
+<p>Saída dos testbenches em 30/11/2026, conferida contra o modelo de referência. No
+<span class="mono">tb_imm2</span>, o valor <span class="mono">000000aa</span> é a constante que o próprio
+testbench põe no imediato escalar, para mostrar que o multiplexador a deixa passar quando
+<span class="mono">IsVec = 0</span>.</p>
+<pre class="longo">== tb_minha
+vadd 8 bits : res=40000000 carry=22 ovf=00
+vsub 8 bits : res=38fe00fe carry=8a ovf=20
+vadd 8 bits : res=80808080 carry=00 ovf=aa
+vsll 8 bits : res=02fc7800
+== tb_imm
+vaddi.8  x1,x0,5   : 05050505
+vaddi.4  x1,x0,-1  : ffffffff
+vaddi.16 x1,x0,-2  : fffefffe
+vauipc.8 x5,1      : 00001000
+== tb_imm2
+vaddi.8 x1,x0,5 : IsVec=1 imediato=05050505
+addi    x1,x0,5 : IsVec=0 imediato=000000aa
+== tb_ctrl
+add     x1,x2,x3 : ALUCtrl=02 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vadd.8  x3,x1,x2 : ALUCtrl=52 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vsub.16 x3,x1,x2 : ALUCtrl=96 RegW=1 ALUSrc=0 Rs1=1 Rs2=1
+vaddi.8 x1,x0,5  : ALUCtrl=52 RegW=1 ALUSrc=1 Rs1=1 Rs2=0
+vauipc.8 x5,1    : ALUCtrl=52 RegW=1 ALUSrc=1 Rs1=0 Rs2=0
+== tb_alu_mux
+imediato com IsVec = 1 : 22222222
+imediato com IsVec = 0 : 11111111
+saida vetorial : res=bbbbbbbb carry=22 ovf=80 zero=0
+saida escalar  : res=aaaaaaaa carry=01 ovf=00 zero=0
+resultado zero  : res=00000000 zero=1</pre>
+
+<h2>Gerar casos e figuras</h2>
+<pre>cd verificacao
+python3 gerar_testes.py ../cpu/CPU_RISCV.dig     # regrava os casos vec_ (com o Digital fechado)
+python3 diagramas.py                              # Figuras 1, 2, 3 e 7
+DIGITAL=../cpu/Digital.jar python3 figuras_circuito.py   # Figuras 4, 5 e 6
+cd circuito &amp;&amp; python3 prep.py &amp;&amp; python3 diagrama_pipeline.py   # Figura 8</pre>
+
+</div>
+
+<p class="nota-final">Acompanha este relatório a pasta <span class="mono">cpu/</span>, com o circuito (<span class="mono">CPU_RISCV.dig</span>, com os 68 casos de teste), os 27 módulos Verilog, o <span class="mono">program.hex</span> e o <span class="mono">configurar.py</span>. Os demais arquivos citados (<span class="mono">ALU_Test.dig</span>, os programas <span class="mono">.hex</span> de teste, a pasta <span class="mono">verificacao/</span> com o modelo, os testes de módulo, os testbenches, a simulação do circuito completo, a injeção de defeitos e os scripts das figuras, e a pasta <span class="mono">figuras/</span>) estão na pasta <span class="mono">cpu-riscv-vetorial/</span> do repositório do grupo (MEDEIROS <em>et al.</em>, 2026a). Todos os números deste relatório foram obtidos em 30/11/2026 com Digital 0.31, Icarus Verilog 12.0 e Python 3.13; a saída completa está em <span class="mono">verificacao/resultados-2026-11-30.txt</span>.</p>
